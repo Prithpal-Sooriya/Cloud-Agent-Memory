@@ -1,4 +1,4 @@
-"""Generate kit/tailwind.css: a static, dark-only Tailwind-style utility sheet for 1920x1080 scenes.
+"""Generate assets/kit/tailwind.css: a static, dark-only Tailwind-style utility sheet for 1920x1080 scenes.
 
 Imported by sync_design_tokens.py; `build` writes the file and `build --check` fails on drift.
 Vocabulary: design-system type roles (scaled), dark design-system colours, and common layout

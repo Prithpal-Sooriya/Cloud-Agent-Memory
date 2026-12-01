@@ -5,17 +5,17 @@ Values come from the `@metamask/design-tokens` package (pinned at 13.0.0) in
 (`packages/design-tokens/src/css`), after the September 2026 brand-palette refresh
 (PR #1496 "update brand accent colors", PR #1489 "replace Geist with Inter").
 
-`styles/design-tokens.json` is the pinned snapshot (brand colours, dark theme, type roles).
+`assets/styles/design-tokens.json` is the pinned snapshot (brand colours, dark theme, type roles).
 `scripts/sync_design_tokens.py build` writes it into the `design-tokens:begin … end` block of
 both MetaMask `style.css` files; never edit that block by hand. To move to a new release:
 
 ```bash
 python3 scripts/sync_design_tokens.py pull --npm 13.1.0        # or --from <clone>/packages/design-tokens
 python3 scripts/sync_design_tokens.py build
-python3 -m unittest tests.test_design_tokens tests.test_layout_check
+(cd scripts && python3 -m unittest tests.test_design_tokens tests.test_layout_check)
 ```
 
-`tests/test_design_tokens.py` needs no network: it fails if a `style.css` drifts from the
+`scripts/tests/test_design_tokens.py` needs no network: it fails if a `style.css` drifts from the
 snapshot, and if any text token drops below 4.5:1 on any surface.
 
 ## Color

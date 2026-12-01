@@ -12,13 +12,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SKILL = Path(__file__).resolve().parents[1]
+SKILL = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SKILL / "scripts"))
 
 import sync_design_tokens as sdt  # noqa: E402
 
 SNAP = json.loads(sdt.SNAPSHOT.read_text())
-KIT = (SKILL / "kit" / "kit.css").read_text()
+KIT = (SKILL / "assets" / "kit" / "kit.css").read_text()
 CLONE = Path(os.environ.get("MM_DESIGN_TOKENS", Path.home() / "Desktop/projects/metamask-design-system/packages/design-tokens"))
 ROLES = ["display-xl", "display-lg", "display-md", "heading-lg", "heading-md", "heading-sm", "body-lg", "body-md", "body-sm", "body-xs"]
 TEXT = ["--text", "--text-muted", "--text-dim", "--accent", "--captions-text", "--mm-orange", "--mm-orange-soft", "--mm-blue",
@@ -37,7 +37,7 @@ MINI = """
 
 
 def theme_vars(name: str) -> dict[str, str]:
-    css = (SKILL / "styles" / name / "style.css").read_text()
+    css = (SKILL / "assets" / "styles" / name / "style.css").read_text()
     out: dict[str, str] = {}
     for sel, decls in sdt.blocks(css):
         if sel == ":root":
