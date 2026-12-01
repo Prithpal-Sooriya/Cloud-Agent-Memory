@@ -3,7 +3,7 @@
 
 Stdlib only. Reads scenes.json (`display` text), facts.json, and optionally extra
 files (segment sources) whose text is scanned the same way. Exit 1 on any error.
-See facts.md for the ledger format.
+See references/facts.md for the ledger format.
 """
 
 from __future__ import annotations

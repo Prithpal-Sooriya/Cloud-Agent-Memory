@@ -33,7 +33,7 @@ Load [brand.md](brand.md) for the exact token sources. `style.css` (tokens plus 
 - **Black canvas, soft glow.** `style.css` paints the canvas and a soft orange glow (top-right) behind every `stage()`, under all content; the check ignores it. Do not build glows or grids in segments. `data-vw-decor` is a rare escape hatch for a one-off decorative element that must sit in the content tree.
 - **Cards fill 80–90% of the frame.** Rounded (`--radius-md`, 20px), `--color-surface` fill, 1px `--color-border`. Nested rows use `--color-surface-2`.
 - **Generous padding.** 32–40px inside cards, 24–32px gaps.
-- **Safe area.** All content sits in `.vw-safe` (from `kit/kit.ts` `stage()`): 96px from the sides, 152px from the top (clear of the lockup), 176px from the bottom (clear of captions). Lay out with `.vw-stack` / `.vw-row` / `.vw-grid`, never absolute pixel positions. `render/vw.ts --check` fails on anything outside it or overlapping.
+- **Safe area.** All content sits in `.vw-safe` (from `kit/kit.ts` `stage()`): 96px from the sides, 152px from the top (clear of the lockup), 176px from the bottom (clear of captions). Lay out with `.vw-stack` / `.vw-row` / `.vw-grid`, never absolute pixel positions. `scripts/render/vw.ts --check` fails on anything outside it or overlapping.
 - **Left-aligned headlines.** Size text with a type role (below), never a pixel size.
 - **Chips and pills** (`--radius-pill`) for labels, file names, and statuses. A scene header is a small orange pill + a big title, not a CAD label.
 - **Bottom strip** is a captions pill (`.vw-captions`), centered, `--captions-bg`, body-md-medium, 20px radius.
@@ -81,7 +81,7 @@ Display roles are 500 in the design system, not 700; keep them that way. Mono (J
   | `--mm-yellow` | `warning-default` | `#f0b034` |
   | `--mm-red` | `error-default` | `#ff7584` |
 
-- Every text variable above passes WCAG AA (4.5:1) on every surface; `tests/test_design_tokens.py` enforces it. Orange text under 24px on `--surface-2` is borderline (4.58:1); prefer `--mm-orange-soft` there.
+- Every text variable above passes WCAG AA (4.5:1) on every surface; `scripts/tests/test_design_tokens.py` enforces it. Orange text under 24px on `--surface-2` is borderline (4.58:1); prefer `--mm-orange-soft` there.
 - **Do not use `--color-text-muted` (`#66676a`) for text.** In the dark theme it is 2.8–3.7:1 on every surface, so it fails AA. It is for disabled icons in the app. Use `--text-dim` instead.
 - Orange-filled buttons/pills take **black** text (`--text-on-accent`), never white (3.46:1 fails).
 - Never set dark text (`#000`, `#111`, `--color-bg`, grey900…) on any surface, and no raw hex/rgb in segments.

@@ -3,11 +3,11 @@
 
 Stdlib only. Two steps, each runnable alone:
 
-  pull   read the package CSS and write styles/design-tokens.json (the pinned snapshot)
+  pull   read the package CSS and write assets/styles/design-tokens.json (the pinned snapshot)
          --from PATH   a design-tokens clone (packages/design-tokens), an unpacked npm
                        package, a .tgz, or a single styles.css
          --npm VER     run `npm pack @metamask/design-tokens@VER` first (needs network)
-  build  regenerate the marked token block in each theme's style.css, and kit/tailwind.css,
+  build  regenerate the marked token block in each theme's style.css, and assets/kit/tailwind.css,
          from the snapshot
          --check       exit 1 if any generated file differs from what the snapshot generates
 
@@ -29,9 +29,9 @@ from pathlib import Path
 import tailwind
 
 SKILL = Path(__file__).resolve().parents[1]
-SNAPSHOT = SKILL / "styles" / "design-tokens.json"
-THEMES = [SKILL / "styles" / "metamask" / "style.css", SKILL / "styles" / "metamask-developer" / "style.css"]
-TAILWIND = SKILL / "kit" / "tailwind.css"
+SNAPSHOT = SKILL / "assets" / "styles" / "design-tokens.json"
+THEMES = [SKILL / "assets" / "styles" / "metamask" / "style.css", SKILL / "assets" / "styles" / "metamask-developer" / "style.css"]
+TAILWIND = SKILL / "assets" / "kit" / "tailwind.css"
 BEGIN = "/* design-tokens:begin"
 END = "/* design-tokens:end */"
 SCALE = 1.75

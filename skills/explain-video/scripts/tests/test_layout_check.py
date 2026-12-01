@@ -8,11 +8,11 @@ import subprocess
 import unittest
 from pathlib import Path
 
-SKILL = Path(__file__).resolve().parents[1]
-VW = SKILL / "render" / "vw.ts"
+SKILL = Path(__file__).resolve().parents[2]
+VW = SKILL / "scripts" / "render" / "vw.ts"
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "layout"
 ME_CSS = FIXTURE / "me" / "style.css"
-ME_URL = "https://raw.githubusercontent.com/Prithpal-Sooriya/tiny-video-renderer/v0.2.3/example/styles/motion-engineering/style.css"
+ME_URL = "https://raw.githubusercontent.com/Prithpal-Sooriya/tiny-video-renderer/v0.2.4/example/styles/motion-engineering/style.css"
 ME_SHA = "c2f5f7e9daf7d11718f954c2f1afbe891e0204a12421ec6d2ee7565fff26d17b"
 
 
@@ -96,7 +96,7 @@ class LayoutCheck(unittest.TestCase):
     def test_theme_decoration_is_painted_by_the_theme(self) -> None:
         for css in ["metamask/style.css", "metamask-developer/style.css", "motion-engineering/tokens.css"]:
             with self.subTest(css=css):
-                text = (SKILL / "styles" / css).read_text()
+                text = (SKILL / "assets" / "styles" / css).read_text()
                 self.assertRegex(text, r"\.vw-stage::before \{[^}]*z-index: -1;[^}]*pointer-events: none;")
         for seg in (FIXTURE / "segments").glob("clean-*/index.ts"):
             self.assertNotIn("data-vw-decor", seg.read_text(), seg)

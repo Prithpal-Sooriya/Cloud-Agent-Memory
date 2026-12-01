@@ -15,7 +15,7 @@ from collections import Counter
 from pathlib import Path
 
 SKILL_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_LEXICON = SKILL_ROOT / "lexicon.json"
+DEFAULT_LEXICON = SKILL_ROOT / "references" / "lexicon.json"
 UNKNOWN_CAP = 15
 
 # Ordinary words. All-caps forms of these are not spelled and not reported.

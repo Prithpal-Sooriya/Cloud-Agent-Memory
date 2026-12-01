@@ -11,7 +11,7 @@ import sys
 import unittest
 from pathlib import Path
 
-SKILL = Path(__file__).resolve().parents[1]
+SKILL = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SKILL / "scripts"))
 
 import sync_design_tokens as sdt  # noqa: E402
@@ -21,7 +21,7 @@ SNAP = json.loads(sdt.SNAPSHOT.read_text())
 CSS = sdt.TAILWIND.read_text()
 NAMES = tailwind.class_names(SNAP)
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "layout"
-VW = SKILL / "render" / "vw.ts"
+VW = SKILL / "scripts" / "render" / "vw.ts"
 
 
 def check(timeline: str) -> subprocess.CompletedProcess:
@@ -80,7 +80,7 @@ class Stylesheet(unittest.TestCase):
             self.assertGreaterEqual(tailwind.contrast(SNAP["dark"][f"{family}-inverse"], SNAP["dark"][f"{family}-default"]), 4.5, family)
 
     def test_no_kit_class_clashes(self) -> None:
-        kit = set(re.findall(r"\.(vw-[\w-]+)", (SKILL / "kit" / "kit.css").read_text()))
+        kit = set(re.findall(r"\.(vw-[\w-]+)", (SKILL / "assets" / "kit" / "kit.css").read_text()))
         self.assertFalse(kit & set(NAMES))
 
     def test_opt_in_marker(self) -> None:
@@ -94,7 +94,7 @@ class Stylesheet(unittest.TestCase):
             sdt.TAILWIND.write_text(original.replace(".gap-8 {", ".gap-9000 {"))
             r = subprocess.run([sys.executable, str(SKILL / "scripts" / "sync_design_tokens.py"), "build", "--check"], capture_output=True, text=True)
             self.assertEqual(r.returncode, 1)
-            self.assertIn("drift: kit/tailwind.css", r.stdout)
+            self.assertIn("drift: assets/kit/tailwind.css", r.stdout)
         finally:
             sdt.TAILWIND.write_text(original)
 
