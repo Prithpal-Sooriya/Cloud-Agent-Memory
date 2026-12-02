@@ -47,4 +47,4 @@ Source stamp (title, owner, status, as-of date, how much you read), scene list m
 
 ## Verify after render
 
-Every quoted number, limit, and system name matches the ledger. Run `scripts/verify_facts.py`.
+Every quoted number, limit, and system name matches the ledger. Run `./kit/bin/explainer facts scenes.json --facts facts.json --also segments/*/index.ts`.
