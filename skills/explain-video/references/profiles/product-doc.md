@@ -81,8 +81,8 @@ Product docs often carry revenue, roadmap, vendor, and people details. Before ap
 - **Facts ledger table** (from `facts.json`): id, text as shown, source section, kind, derivation or attribution where relevant.
 - **Discrepancies and caveats:** every conflict or self-flagged caveat, what you propose to do, and a question for the user.
 - **Confidential content** list (above).
-- **Spoken lines**, `spoken` already expanded; unknowns from `speak_prep.py`.
+- **Spoken lines**, `spoken` already expanded; unknowns from `explainer prep`.
 
 ## Verify after render
 
-Run `scripts/verify_facts.py <scenes.json> --facts facts.json --also segments/*/index.ts`. Then read the extracted frames against the ledger: every number, date, and name on screen is in it, every source chip points to a real section, and nothing says more than its fact's kind allows (a hypothesis is not shown as a result). Check the length against the depth.
+Run `./kit/bin/explainer facts scenes.json --facts facts.json --also segments/*/index.ts`. Then read the extracted frames against the ledger: every number, date, and name on screen is in it, every source chip points to a real section, and nothing says more than its fact's kind allows (a hypothesis is not shown as a result). Check the length against the depth.

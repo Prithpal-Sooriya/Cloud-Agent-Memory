@@ -2,8 +2,8 @@
  * MetaMask fox, as animatable facets.
  *
  * Artwork: the refreshed fox from MetaMask/metamask-mobile `app/images/fox.svg`
- * (palette #FA4B00 / #FF7A42 / #CC3D00 / #571A00 / #F5F5F5). `fox.svg` next to this
- * file is the untouched original. The MetaMask fox is a ConsenSys trademark: use it as
+ * (palette #FA4B00 / #FF7A42 / #CC3D00 / #571A00 / #F5F5F5); the untouched original
+ * is `app/images/fox.svg` in that repo. The MetaMask fox is a ConsenSys trademark: use it as
  * published (do not recolour, reshape, or add effects to the mark itself).
  *
  * Everything here is finite WAAPI, so it is safe under Videowright's frame-by-frame render.

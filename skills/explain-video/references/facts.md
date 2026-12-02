@@ -68,7 +68,7 @@ Written in the explainer folder before approval, shown in the plan, and checked 
 ## The check
 
 ```bash
-python3 scripts/verify_facts.py <explainer>/scenes.json --facts <explainer>/facts.json [--also segments/*/index.ts]
+./kit/bin/explainer facts scenes.json --facts facts.json --also segments/*/index.ts
 ```
 
 It fails when a number or date in the script or the named segment files is not covered by a fact or `allow`, when a fact is malformed, or when a discrepancy has no resolution. It warns about ledger facts that never appear on screen. Run it before approval (script only) and again after the segments are written (with `--also`). It cannot tell if a fact is *true*; it only guarantees every number was deliberately sourced. The plan review is where the user checks the sources.
