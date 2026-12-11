@@ -72,6 +72,7 @@ body:
       description: |
         What is the root cause this update addresses? Why does the playbook need this delta?
         Anchor in concrete evidence from the session that produced this insight — not a generic explanation.
+        Keep it to 2 sentences; paste links in Evidence instead of logs.
       placeholder: |
         e.g., While running [shr-001] setup on a fresh runner, `yarn install` failed because
         Corepack was disabled. The current rule does not call this out. Updating to include
@@ -88,15 +89,17 @@ body:
         of existing entries. Use `[shr-NEW]` / `[code-NEW]` / `[ts-NEW]` for ADD — the curator
         will assign the real ID.
 
-        **Style: keep it tight.** Playbook bullets are field notes, not
-        incident reports. Drop pleasantries and narrator connectives
-        ("which is why", "note that"), prefer fragments and `;` / ` — `
-        over multi-sentence prose, and split any buried "(1) …, (2) …"
-        enumeration into sub-bullets. Preserve verbatim every command,
-        path, address, error string, URL, and code fence. See
-        `skills/update-memory/style.md` for the full rules — the
+        **Style: keep it tight — hard limits.** Proposed Entry ≤ 3 lines
+        / ~50 words; Reasoning ≤ 2 sentences. Playbook bullets are field
+        notes, not incident reports. Drop pleasantries and narrator
+        connectives ("which is why", "note that"), prefer fragments and
+        `;` / ` — ` over multi-sentence prose, and split any buried
+        "(1) …, (2) …" enumeration into sub-bullets. Preserve verbatim
+        every command, path, address, error string, URL, and code fence.
+        See `skills/update-memory/style.md` for the full rules — the
         `update-memory` skill compresses to this style before merging,
-        so a tight proposal saves the curator a rewrite.
+        so a tight proposal saves the curator a rewrite. Oversized
+        entries are cut down at merge time without further review.
       render: markdown
       value: |
         - **[shr-NEW] Title**: Actionable instruction or insight here.
