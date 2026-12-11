@@ -4,111 +4,308 @@ Evolving playbook. Bullets have unique IDs for incremental updates without "cont
 
 ## Strategies and Hard Rules (SHR)
 
-- **[shr-001] Environment setup**: `corepack enable` → `yarn && yarn setup:expo` before tests/tsc (applies library patches). Headless: `export COREPACK_ENABLE_DOWNLOAD_PROMPT=0` first — Corepack hangs on interactive prompt.
-- **[shr-002] Pre-push validation**: `yarn lint:tsc` zero errors, even test-only changes (`*.test.ts(x)`) — Jest+ESLint green ≠ tsc green (`it.each` union narrowing). Plus `node_modules/.bin/prettier --check <changed files>` (CI `format:check`; prettier collapses ≤80-char lines, hand-wrapped imports fail). Changed-file list must filter deletions: `git diff --name-status <base>...HEAD | rg '^A|^M' | cut -f2` — `--name-only` includes them, prettier exits 2 "No files matching".
+- **[shr-001] Environment setup**: `corepack enable` → `yarn && yarn setup:expo` before tests/tsc (applies library patches).
+  - headless: `export COREPACK_ENABLE_DOWNLOAD_PROMPT=0` first. Corepack hangs on interactive prompt
+- **[shr-002] Pre-push validation**:
+  - `yarn lint:tsc` zero errors, even test-only changes (`*.test.ts(x)`). Jest+ESLint green ≠ tsc green (`it.each` union narrowing)
+  - plus `node_modules/.bin/prettier --check <changed files>` (CI `format:check`; prettier collapses ≤80-char lines, hand-wrapped imports fail)
+  - changed-file list must filter deletions: `git diff --name-status <base>...HEAD | rg '^A|^M' | cut -f2`
+  - `--name-only` includes them → prettier exits 2 "No files matching"
 - **[shr-003] Project type**: React Native + TypeScript.
-- **[shr-004] Reviewer-scope fidelity**: implement exactly the requested scope first; no DRY/architecture refactors unless asked. Self-initiated fixes too: minimal root-cause fix first, defer test-hardening and "while I'm here" (once burned 6+ tool calls hardening a tautological test, then reverted).
-- **[shr-005] PR template compliance**: find the repo template first — metamask-mobile: `.github/pull-request-template.md`. Follow it. None found → say so in PR summary, use minimal Summary + Testing.
-- **[shr-006] Never edit CHANGELOG.md in feature PRs**: user-facing changelog = the PR description's `CHANGELOG entry: ...` line only (what mms-check validates and the release engineer consumes); no `## [Unreleased]` entries in the repo's CHANGELOG.md. Guard before push: `git diff --name-only <base>...HEAD | grep CHANGELOG.md` (`<base>` = PR base ref, usually `origin/main`) — if printed: `git checkout <base> -- CHANGELOG.md`, commit, push. Already on branch → revert in follow-up commit.
-- **[shr-007] Babysit required CI checks only**: fix/retry main `ci` workflow (lint, tsc, unit/view tests). `check-pr-max-lines`, AI risk analysis, security scanners, fitness functions = informational, report don't fix. Unsure → ask or leave red with note.
-- **[shr-008] Remove `pr-not-ready-for-e2e` once static analysis green**: CI auto-applies it; aggregate `Check all jobs pass` fails while present. `gh issue edit <PR#> --repo MetaMask/metamask-mobile --remove-label pr-not-ready-for-e2e` (PR labels go through `gh issue edit`, not `gh pr edit`). Don't remove while iterating on review feedback.
-- **[shr-009] Prior-PR file lists are the edit set, not a ceiling**: every listed file gets the edit; don't drop one because its export is consumed elsewhere. Restore of a commented-out line + `it.skip` = uncomment + remove `.skip`.
-- **[shr-013] PR author checklist: check ALL boxes (incl. 3 performance ones), never delete rows** — mms-check fails otherwise. Per `docs/readme/ready-for-review.md`, checked = consciously assessed, "considered and not applicable" ok. Action not literally performed (e.g. Android testing on iOS-only run) → check + state actual basis in PR body.
-- **[shr-014] PR review-thread reply + resolve**: REST only — `gh api -X POST repos/{owner}/{repo}/pulls/{n}/comments/{commentDatabaseId}/replies -f body='…'` (GraphQL `addPullRequestReviewComment` rejects `pullRequestReviewThreadID`). Resolve via GraphQL `resolveReviewThread(input: {threadId})`; threadId = `PRRT_…` from `pullRequest { reviewThreads { id comments { nodes { databaseId } } } }`.
-- **[shr-015] iOS smoke `skipping` on PRs is policy**: `Appium Smoke Tests (iOS)` showing `skipping` is expected — PRs need an explicit iOS request (`run-appium-ios-tests` label, smoke-infra change, new smoke spec) per `get-requirements.yml`; Android E2E is default. Check `pr-not-ready-for-e2e` absent once static green; Smart E2E selection comments = informational (no reply) unless a smoke tag was missed.
-- **[shr-016] Verify mobile behaviour with skulk**: `skulk up` + `skulk tool`, not manual device passes, not "unverified because wallet has no balance". Confirmations: `skulk tool eval` the TransactionController transaction, decode `to`/`data`/`value` — empty calldata + `to`=recipient = native transfer; `0xa9059cbb` prefix = ERC-20 `transfer(address,uint256)`. Screenshot Advanced details when it shows the same fields. No broadcast needed.
-- **[shr-018] Pre-push lint = full `yarn lint`** (`oxlint && eslint '**/*.{js,ts,tsx}' ... && yarn messenger-action-types:check`) — running only `eslint <changed-files>` passes code oxlint fails in CI shards, and the failure can be a real bug: a `jest.config.js` `moduleNameMapper` key with single backslashes (`'^\.\.\/...'`) passed eslint+prettier, failed oxlint "Unnecessary escape character" — the escapes were dropped, weakening the matcher. Minimum `yarn oxlint` on changed files.
-- **[shr-019] New module refs in test-infra files → `yarn test:depcheck` before push**, even without package.json change (depcheck scans `app/util/test/testSetup.js` preloads, jest configs, scripts). Transitive package → `.depcheckrc.yml` "ignores" with one-line comment (precedents: `react-native-worklets`, `babel-preset-expo`, `@scure/bip32`); devDependency only if nothing transitive provides it.
+- **[shr-004] Reviewer-scope fidelity**:
+  - implement exactly the requested scope first. No DRY/architecture refactors unless asked
+  - self-initiated fixes too: minimal root-cause fix first. Defer test-hardening and "while I'm here"
+  - burn record: 6+ tool calls hardening a tautological test, then reverted
+- **[shr-005] PR template compliance**:
+  - find the repo template first. Metamask-mobile: `.github/pull-request-template.md`. Follow it
+  - none found → say so in PR summary, use minimal Summary + Testing
+- **[shr-006] Never edit CHANGELOG.md in feature PRs**:
+  - user-facing changelog = the PR description's `CHANGELOG entry: ...` line only (what mms-check validates and the release engineer consumes)
+  - no `## [Unreleased]` entries in the repo's CHANGELOG.md
+  - guard before push: `git diff --name-only <base>...HEAD | grep CHANGELOG.md` (`<base>` = PR base ref, usually `origin/main`)
+  - if printed: `git checkout <base> -- CHANGELOG.md`, commit, push. Already on branch → revert in follow-up commit
+- **[shr-007] Babysit required CI checks only**:
+  - fix/retry main `ci` workflow (lint, tsc, unit/view tests)
+  - `check-pr-max-lines`, AI risk analysis, security scanners, fitness functions = informational. Report, don't fix
+  - unsure → ask or leave red with note
+- **[shr-008] Remove `pr-not-ready-for-e2e` once static analysis green**:
+  - CI auto-applies it. Aggregate `Check all jobs pass` fails while present
+  - `gh issue edit <PR#> --repo MetaMask/metamask-mobile --remove-label pr-not-ready-for-e2e` (PR labels go through `gh issue edit`, not `gh pr edit`)
+  - don't remove while iterating on review feedback
+- **[shr-009] Prior-PR file lists are the edit set, not a ceiling**:
+  - every listed file gets the edit. Don't drop one because its export is consumed elsewhere
+  - restore of a commented-out line + `it.skip` = uncomment + remove `.skip`
+- **[shr-013] PR author checklist: check ALL boxes (incl. 3 performance ones), never delete rows**:
+  - mms-check fails otherwise
+  - per `docs/readme/ready-for-review.md`, checked = consciously assessed, "considered and not applicable" ok
+  - action not literally performed (e.g. Android testing on iOS-only run) → check + state actual basis in PR body
+- **[shr-014] PR review-thread reply + resolve (REST only)**:
+  - `gh api -X POST repos/{owner}/{repo}/pulls/{n}/comments/{commentDatabaseId}/replies -f body='…'` (GraphQL `addPullRequestReviewComment` rejects `pullRequestReviewThreadID`)
+  - resolve via GraphQL `resolveReviewThread(input: {threadId})`
+  - threadId = `PRRT_…` from `pullRequest { reviewThreads { id comments { nodes { databaseId } } } }`
+- **[shr-015] iOS smoke `skipping` on PRs is policy**:
+  - `Appium Smoke Tests (iOS)` showing `skipping` is expected. PRs need an explicit iOS request (`run-appium-ios-tests` label, smoke-infra change, new smoke spec) per `get-requirements.yml`
+  - Android E2E is default
+  - check `pr-not-ready-for-e2e` absent once static green
+  - Smart E2E selection comments = informational (no reply) unless a smoke tag was missed
+- **[shr-016] Verify mobile behaviour with skulk**:
+  - `skulk up` + `skulk tool`, not manual device passes, not "unverified because wallet has no balance"
+  - confirmations: `skulk tool eval` the TransactionController transaction, decode `to`/`data`/`value`
+  - empty calldata + `to`=recipient = native transfer. `0xa9059cbb` prefix = ERC-20 `transfer(address,uint256)`
+  - screenshot Advanced details when it shows the same fields. No broadcast needed
+- **[shr-018] Pre-push lint = full `yarn lint`** (`oxlint && eslint '**/*.{js,ts,tsx}' ... && yarn messenger-action-types:check`):
+  - running only `eslint <changed-files>` passes code oxlint fails in CI shards
+  - failure can be a real bug: a `jest.config.js` `moduleNameMapper` key with single backslashes (`'^\.\.\/...'`) passed eslint+prettier, failed oxlint "Unnecessary escape character"
+  - the escapes were dropped, weakening the matcher
+  - minimum: `yarn oxlint` on changed files
+- **[shr-019] New module refs in test-infra files → `yarn test:depcheck` before push**:
+  - even without package.json change (depcheck scans `app/util/test/testSetup.js` preloads, jest configs, scripts)
+  - transitive package → `.depcheckrc.yml` "ignores" with one-line comment (precedents: `react-native-worklets`, `babel-preset-expo`, `@scure/bip32`)
+  - devDependency only if nothing transitive provides it
 
 ## Useful Code Snippets and Templates (CODE)
 
 - **[code-001] Jest**: `.toStrictEqual()` not `.toEqual()`.
 - **[code-002] Test descriptions**: `it()` doesn't start with 'should'.
 - **[code-003] Selector default state**: `state.engine.backgroundState?.ControllerName ?? getDefaultControllerNameState()` — prevents crashes during app init.
-- **[code-004] Inline platform conditionals**: `Platform.OS === 'ios' ? … : …` in JSX for simple cases; no util file. Avoids SonarCloud coverage gate on new files. Example: `edges={Platform.OS === 'ios' ? ['left', 'right'] : ['left', 'right', 'bottom']}`.
+- **[code-004] Inline platform conditionals**: `Platform.OS === 'ios' ? … : …` in JSX for simple cases; no util file.
+  - avoids SonarCloud coverage gate on new files
+  - example: `edges={Platform.OS === 'ios' ? ['left', 'right'] : ['left', 'right', 'bottom']}`
 - **[code-005] LaunchDarkly flag registration**: new flag referenced via `remoteFeatureFlags[FLAG_KEY]` / `remoteFeatureFlags.flagName` in `app/selectors/featureFlagController/**` or `app/components/UI/**/selectors/**` → same PR add to `tests/feature-flags/feature-flag-registry.ts` keyed `name: '<flag-string>'`.
-  - Unreleased: `inProd: false`, `productionDefault: false`, `status: FeatureFlagStatus.Active`.
-  - Live: copy `inProd`/`productionDefault` from `https://client-config.api.cx.metamask.io/v1/flags?client=mobile&distribution=main&environment=prod`.
-  - Registry key: camelCase or kebab form both ok.
-  - `.github/scripts/known-feature-flag-constants.ts` only if constant defined in a different file than referenced (same-file constants resolve via `resolveConstantFromSourceFile`).
-  - Validate: `yarn jest .github/scripts/check-feature-flag-registry.test.ts --coverage=false` (full CI script needs `@actions/github` types not in dev deps).
+  - unreleased: `inProd: false`, `productionDefault: false`, `status: FeatureFlagStatus.Active`
+  - live: copy `inProd`/`productionDefault` from `https://client-config.api.cx.metamask.io/v1/flags?client=mobile&distribution=main&environment=prod`
+  - registry key: camelCase or kebab form both ok
+  - `.github/scripts/known-feature-flag-constants.ts` only if constant defined in a different file than referenced (same-file constants resolve via `resolveConstantFromSourceFile`)
+  - validate: `yarn jest .github/scripts/check-feature-flag-registry.test.ts --coverage=false` (full CI script needs `@actions/github` types not in dev deps)
 - **[code-006] ESLint/JSDoc conventions, up front** (saves an `npx eslint` cycle):
-  - `@typescript-eslint/array-type`: `T[]`/`readonly T[]`; `Array<T>`/`ReadonlyArray<T>` forbidden.
-  - `@typescript-eslint/consistent-type-definitions`: `interface Foo { ... }` for object shapes, not `type Foo = { ... }`.
-  - `no-void`: no `void` promise prefix — keep bare `.catch(...)`.
-  - `jsdoc/check-indentation`: single space after `*`; bullets single-line.
-- **[code-007] TanStack `useMutation` tests (`@tanstack/react-query`)**: module scope `notifyManager.setBatchNotifyFunction((cb) => cb())` (avoids `unstable_batchedUpdates` teardown crashes); `afterEach`: `getMutationCache().clear()`, `getQueryCache().clear()`, `clear()`. Canonical: `app/components/UI/Card/hooks/useCardFreeze.test.ts`.
-- **[code-008] Zero comments unless crucial** — incl. compiler-forced helpers; never name the diagnostic in the comment. Context → commit message / PR body. Overrides react-compiler-migration skill principle 6.
-- **[code-009] Module-level serialised chains never re-throw** (shape `inflight = inflight.then(...)`): `inflight = inflight.then(async () => { try { await process(batch); resolvers.forEach(r => r()); } catch (e) { rejecters.forEach(r => r(e)); } })`. Callers still see per-submit rejections. Symptom of the bug: test B fails "unhandled rejection" pointing into test A.
+  - `@typescript-eslint/array-type`: `T[]`/`readonly T[]`; `Array<T>`/`ReadonlyArray<T>` forbidden
+  - `@typescript-eslint/consistent-type-definitions`: `interface Foo { ... }` for object shapes, not `type Foo = { ... }`
+  - `no-void`: no `void` promise prefix — keep bare `.catch(...)`
+  - `jsdoc/check-indentation`: single space after `*`; bullets single-line
+- **[code-007] TanStack `useMutation` tests (`@tanstack/react-query`)**:
+  - module scope `notifyManager.setBatchNotifyFunction((cb) => cb())` (avoids `unstable_batchedUpdates` teardown crashes)
+  - `afterEach`: `getMutationCache().clear()`, `getQueryCache().clear()`, `clear()`
+  - canonical: `app/components/UI/Card/hooks/useCardFreeze.test.ts`
+- **[code-008] Zero comments unless crucial**: incl. compiler-forced helpers. Never name the diagnostic in the comment.
+  - context → commit message / PR body. Overrides react-compiler-migration skill principle 6
+- **[code-009] Module-level serialised chains never re-throw** (shape `inflight = inflight.then(...)`):
+  - `inflight = inflight.then(async () => { try { await process(batch); resolvers.forEach(r => r()); } catch (e) { rejecters.forEach(r => r(e)); } })`
+  - callers still see per-submit rejections
+  - symptom of the bug: test B fails "unhandled rejection" pointing into test A
 - **[code-010] React Compiler bailout fixes (behavior-preserving)**:
-  - "React ESLint rules were disabled" → satisfy the suppressed rule (usually exhaustive-deps), delete the disable.
-    - Helper function in render body → inline into effect + list real deps; never list it or a `useCallback` wrapper.
-    - Mount-only `[]` effect gaining honest deps → same-edit run-once guard (`useRef(init)` + `if (ranRef.current) return; ranRef.current = true;`), else object deps re-trigger → `setState(prev => …)` → Jest OOM (`FATAL ERROR: Ineffective mark-compacts near heap limit / JavaScript heap out of memory`), e.g. `skipBalanceAnimation = previous && !privacyMode` re-derived from a `useRef(current)` previous flag.
-    - Transition semantics: guard after the tracked-dep latch — `if (ref.current || !form.addMode) return; ref.current = true; if (form.chainId) {…}`.
-  - "value blocks (conditional/logical/optional-chaining) within a try/catch" → if/else inside the try; `a?.b` → `if (a) { x = a.b }`; or module-level helper. Examples of blocking values: `key ? key.split(',') : []` over `popularNetworks`/`popularChainIdsKey`, `params?.prefill`, `const fetchX = async () => {…}`, `Boolean(undefined) && !current`.
-  - "Cannot access refs during render" (ref written in render, read in effects) → trailing `useEffect(() => { ref.current = x })`, declared before readers.
-    - "Previous render" ref needing exactly one committed frame → `usePrevious`, not `useState` + effect (extra render flips the flag back).
-  - `try/finally` (BuildHIR finalizer) → only the awaited call in `try`, `let x: Awaited<ReturnType<typeof fn>> | undefined`; duplicate cleanup into `catch` (ending in `return`) and success path; hoist `const y = x.data` before `setState` updaters (narrowing doesn't survive closures).
-  - SKIP (needs human): refs read during render for output (last-good-value); `useRef(PanResponder.create(...))` read as `.current` in render; BuildHIR limits with no clean fix.
-- **[code-011] Selector referential-stability tests must clear caches**: asserting `toBe` across equal-content states for module-level `createSelector`/`createDeepEqualSelector` results → call `.clearCache()` on the selector under test + upstream inputs at test start (`selectAllTokens.clearCache(); selectAllTokensFlat.clearCache();`), else leftover `lruMemoize`/`weakMapMemoize` state breaks reference equality.
-- **[code-012] FlashList size styling on a wrapper View** (critical in BottomSheets): `<FlashList style={...}>` doesn't bound the list; sheet can't measure → opens collapsed; Jest+lint pass, device-only repro. Wrap in sized Box (canonical: `NetworkListBottomSheet`/`NetworkSelectorList`): `<Box style={tw.style('grow shrink flex-row min-h-[200px]', 'max-h-[<Math.round(Device.getDeviceHeight() * 0.7)>px]')}><FlashList data={...} renderItem={...} keyExtractor={...} renderScrollComponent={ScrollView} /></Box>`. Don't copy sizing from FlatList-based components (RN FlatList works).
-- **[code-013] Reanimated shared values: `.value =` bails React Compiler, use `.set()` / `.get()`**: `sharedValue.value = x` → "This value cannot be modified" (detail: `` `<svName>` cannot be modified ``) and skips the enclosing hook — `useSharedValue` is unknown to the compiler. Fix with Reanimated's accessors `sv.set(withTiming(…))` / `sv.get()` on the `SharedValue` interface (3.16+; repo on 4.2.1). `.set()` in a `useCallback` and `.get()` in a `useAnimatedStyle` worklet both compile clean and pass `toHaveAnimatedStyle`. Only writes bail — `.value` reads still `CompileSuccess` (per-file consistency). Don't copy `app/components/UI/RiveOnboardingStepper/useStepperProgress.ts` (keeps `progress.value = 1` behind `// eslint-disable-next-line react-compiler/react-compiler`, forbidden).
-- **[code-014] DeeplinkManager handlers: no module-scope UI side effects** — `app/store` transitively imports every handler, so value-import side effects (e.g. `TRENDING_NETWORKS_LIST` calling `getNetworkImageSource` per entry) run in EVERY suite importing `app/store` — suites partially mocking `app/util/*` deps fail at import time (CI-shard-only `toLowerCaseEquals is not a function`). `import type` for view params; value data → side-effect-free `*.constants.ts` (canonical: `app/components/UI/Trending/utils/trendingNetworks.constants.ts`). Smoke: `yarn jest app/util/favicon/index.test.ts --coverage=false`.
-- **[code-015] Plain `<ScrollView>` inside a BottomSheet (Android) → import from `react-native-gesture-handler`**: `BottomSheetDialog` (`app/component-library/components/BottomSheets/BottomSheet/foundation/BottomSheetDialog/BottomSheetDialog.tsx`) — its `Gesture.Pan()` captures vertical touches, single-finger scroll dead, two-finger works. Canonical broken case: `app/components/Views/AddAsset/components/NetworkListBottomSheet/NetworkListBottomSheet.tsx` — fix: `import { ScrollView } from 'react-native-gesture-handler';` (keep the `// Must use this to make sure scroll works inside a bottom sheet on Android` comment). `StyleSheet` stays on `react-native`. `FlashList` variant: combine with `[code-012]`'s sized-wrapper rule + `renderScrollComponent={ScrollView}`. Don't copy style-based sizing from FlatList-based components (e.g. `NetworkSelectorList` uses RN `FlatList`, where this works).
-- **[code-016] Ad-hoc fetch TSQ hooks**: `import { useQuery } from '@tanstack/react-query'` — NOT `@metamask/react-data-query` (its `useQuery` omits `queryFn`/`staleTime` — purpose-built for data-service-registered queries; see `node_modules/@metamask/react-data-query/dist/hooks.d.mts`, `app/components/UI/Money/hooks/useMoneyVaultApy.ts`). For an arbitrary `fetch` (`https://token.api.cx.metamask.io/v3/tokens/meme/trending`, `/v1/dependencies`, any Price API endpoint not wrapped by `@metamask/assets-controllers`) import directly and pass `queryKey`/`queryFn`/`staleTime`/`gcTime`/`enabled`/`retry: false` yourself. Precedent: `app/components/hooks/useAddNetworkIfMissing/useAddNetworkIfMissing.ts`.
-- **[code-017] `stickyHeaderIndices` constants move in the same commit as sections** between direct ScrollView children and nested slots (e.g. StatBar into `<Price>` children) — stale index docks the WRONG child (tab bar scrolls off while tab content sticks). A test asserting `stickyHeaderIndices === [CONSTANT]` is tautological; assert the child at that index renders the sticky element.
-- **[code-018] Assert sticky docking via the RN jest preset tree**: preset nests ScrollView children two mock layers below the testID instance (`host:RCTScrollView -> comp:View content container -> host:View -> children`), so `scrollView.children.indexOf` is always 0 and naive parent-walks land on the content container. From the sticky element's testID, walk `.parent` to an ancestor that also `findAllByProps({ testID })`-matches stable siblings, then `expect(container.children.indexOf(child)).toBe(<sticky index constant>)`.
-- **[code-019] design-system `SectionHeader`** (confirm version in `yarn.lock` before reading `main`): defaults `px-4 pb-2 pt-3`, `mergeTwClassName` concatenates (no tailwind-merge) — own-padded screen → `twClassName="px-0 pb-0 pt-0"`. `titleProps={{ accessibilityRole: 'header' }}`; don't set header role twice (two headers). Read component from its tag: `gh api repos/MetaMask/metamask-design-system/contents/<path>?ref=refs/tags/@metamask/design-system-react-native@<version>` — quote the URL in zsh.
-- **[code-020] Never `Number()` locale-formatted balances for has-balance gates**: `formatWithThreshold`/Intl strings (`1,234,567`, `<0.00001`) → NaN, gate silently hides UI. `assetToToken` (`selectors/assets/assets-list.ts`) sets `balance` via `formatWithThreshold`/Intl → `1,234,567` / `<0.00001`; `Number(balance) > 0` is NaN and hides Sell on meme TDP (`TraderPositionPnlSection`). Use `Boolean(balance) && balance !== '0'`, raw balance, or `fiat.balance > 0`. Test comma + threshold formats.
+  - "React ESLint rules were disabled" → satisfy the suppressed rule (usually exhaustive-deps), delete the disable:
+    - helper function in render body → inline into effect + list real deps. Never list it or a `useCallback` wrapper
+    - mount-only `[]` effect gaining honest deps → same-edit run-once guard (`useRef(init)` + `if (ranRef.current) return; ranRef.current = true;`)
+    - else object deps re-trigger → `setState(prev => …)` → Jest OOM (`FATAL ERROR: Ineffective mark-compacts near heap limit / JavaScript heap out of memory`), e.g. `skipBalanceAnimation = previous && !privacyMode` re-derived from a `useRef(current)` previous flag
+    - transition semantics: guard after the tracked-dep latch — `if (ref.current || !form.addMode) return; ref.current = true; if (form.chainId) {…}`
+  - "value blocks (conditional/logical/optional-chaining) within a try/catch" → if/else inside the try. `a?.b` → `if (a) { x = a.b }`. Or module-level helper
+    - examples of blocking values: `key ? key.split(',') : []` over `popularNetworks`/`popularChainIdsKey`, `params?.prefill`, `const fetchX = async () => {…}`, `Boolean(undefined) && !current`
+  - "Cannot access refs during render" (ref written in render, read in effects) → trailing `useEffect(() => { ref.current = x })`, declared before readers
+    - "Previous render" ref needing exactly one committed frame → `usePrevious`, not `useState` + effect (extra render flips the flag back)
+  - `try/finally` (BuildHIR finalizer) → only the awaited call in `try`, `let x: Awaited<ReturnType<typeof fn>> | undefined`
+    - duplicate cleanup into `catch` (ending in `return`) and success path
+    - hoist `const y = x.data` before `setState` updaters (narrowing doesn't survive closures)
+  - SKIP (needs human): refs read during render for output (last-good-value); `useRef(PanResponder.create(...))` read as `.current` in render; BuildHIR limits with no clean fix
+- **[code-011] Selector referential-stability tests must clear caches**:
+  - asserting `toBe` across equal-content states for module-level `createSelector`/`createDeepEqualSelector` results? Call `.clearCache()` on the selector under test + upstream inputs at test start (`selectAllTokens.clearCache(); selectAllTokensFlat.clearCache();`)
+  - else leftover `lruMemoize`/`weakMapMemoize` state breaks reference equality
+- **[code-012] FlashList size styling on a wrapper View** (critical in BottomSheets):
+  - `<FlashList style={...}>` doesn't bound the list. Sheet can't measure → opens collapsed. Jest+lint pass, device-only repro
+  - wrap in sized Box (canonical: `NetworkListBottomSheet`/`NetworkSelectorList`): `<Box style={tw.style('grow shrink flex-row min-h-[200px]', 'max-h-[<Math.round(Device.getDeviceHeight() * 0.7)>px]')}><FlashList data={...} renderItem={...} keyExtractor={...} renderScrollComponent={ScrollView} /></Box>`
+  - don't copy sizing from FlatList-based components (RN FlatList works)
+- **[code-013] Reanimated shared values: `.value =` bails React Compiler, use `.set()` / `.get()`**:
+  - `sharedValue.value = x` → "This value cannot be modified" (detail: `` `<svName>` cannot be modified ``) and skips the enclosing hook — `useSharedValue` is unknown to the compiler
+  - fix with Reanimated's accessors `sv.set(withTiming(…))` / `sv.get()` on the `SharedValue` interface (3.16+; repo on 4.2.1)
+  - `.set()` in a `useCallback` and `.get()` in a `useAnimatedStyle` worklet both compile clean and pass `toHaveAnimatedStyle`
+  - only writes bail — `.value` reads still `CompileSuccess` (per-file consistency)
+  - don't copy `app/components/UI/RiveOnboardingStepper/useStepperProgress.ts` (keeps `progress.value = 1` behind `// eslint-disable-next-line react-compiler/react-compiler`, forbidden)
+- **[code-014] DeeplinkManager handlers: no module-scope UI side effects**:
+  - `app/store` transitively imports every handler. Value-import side effects (e.g. `TRENDING_NETWORKS_LIST` calling `getNetworkImageSource` per entry) run in EVERY suite importing `app/store`
+  - suites partially mocking `app/util/*` deps fail at import time (CI-shard-only `toLowerCaseEquals is not a function`)
+  - `import type` for view params; value data → side-effect-free `*.constants.ts` (canonical: `app/components/UI/Trending/utils/trendingNetworks.constants.ts`)
+  - smoke: `yarn jest app/util/favicon/index.test.ts --coverage=false`
+- **[code-015] Plain `<ScrollView>` inside a BottomSheet (Android) → import from `react-native-gesture-handler`**:
+  - `BottomSheetDialog` (`app/component-library/components/BottomSheets/BottomSheet/foundation/BottomSheetDialog/BottomSheetDialog.tsx`) — its `Gesture.Pan()` captures vertical touches. Single-finger scroll dead, two-finger works
+  - canonical broken case: `app/components/Views/AddAsset/components/NetworkListBottomSheet/NetworkListBottomSheet.tsx`
+  - fix: `import { ScrollView } from 'react-native-gesture-handler';` (keep the `// Must use this to make sure scroll works inside a bottom sheet on Android` comment)
+  - `StyleSheet` stays on `react-native`
+  - `FlashList` variant: combine with `[code-012]`'s sized-wrapper rule + `renderScrollComponent={ScrollView}`
+  - don't copy style-based sizing from FlatList-based components (e.g. `NetworkSelectorList` uses RN `FlatList`, where this works)
+- **[code-016] Ad-hoc fetch TSQ hooks**: `import { useQuery } from '@tanstack/react-query'` — NOT `@metamask/react-data-query` (its `useQuery` omits `queryFn`/`staleTime` — purpose-built for data-service-registered queries; see `node_modules/@metamask/react-data-query/dist/hooks.d.mts`, `app/components/UI/Money/hooks/useMoneyVaultApy.ts`).
+  - for an arbitrary `fetch` (`https://token.api.cx.metamask.io/v3/tokens/meme/trending`, `/v1/dependencies`, any Price API endpoint not wrapped by `@metamask/assets-controllers`) import directly and pass `queryKey`/`queryFn`/`staleTime`/`gcTime`/`enabled`/`retry: false` yourself
+  - precedent: `app/components/hooks/useAddNetworkIfMissing/useAddNetworkIfMissing.ts`
+- **[code-017] `stickyHeaderIndices` constants move in the same commit as sections** between direct ScrollView children and nested slots (e.g. StatBar into `<Price>` children):
+  - stale index docks the WRONG child (tab bar scrolls off while tab content sticks)
+  - a test asserting `stickyHeaderIndices === [CONSTANT]` is tautological. Assert the child at that index renders the sticky element
+- **[code-018] Assert sticky docking via the RN jest preset tree**:
+  - preset nests ScrollView children two mock layers below the testID instance (`host:RCTScrollView -> comp:View content container -> host:View -> children`). So `scrollView.children.indexOf` is always 0. Naive parent-walks land on the content container
+  - from the sticky element's testID, walk `.parent` to an ancestor that also `findAllByProps({ testID })`-matches stable siblings, then `expect(container.children.indexOf(child)).toBe(<sticky index constant>)`
+- **[code-019] design-system `SectionHeader`** (confirm version in `yarn.lock` before reading `main`):
+  - defaults `px-4 pb-2 pt-3`, `mergeTwClassName` concatenates (no tailwind-merge) — own-padded screen → `twClassName="px-0 pb-0 pt-0"`
+  - `titleProps={{ accessibilityRole: 'header' }}`. Don't set header role twice (two headers)
+  - read component from its tag: `gh api repos/MetaMask/metamask-design-system/contents/<path>?ref=refs/tags/@metamask/design-system-react-native@<version>` — quote the URL in zsh
+- **[code-020] Never `Number()` locale-formatted balances for has-balance gates**:
+  - `formatWithThreshold`/Intl strings (`1,234,567`, `<0.00001`) → NaN, gate silently hides UI
+  - `assetToToken` (`selectors/assets/assets-list.ts`) sets `balance` via `formatWithThreshold`/Intl → `1,234,567` / `<0.00001`
+  - `Number(balance) > 0` is NaN and hides Sell on meme TDP (`TraderPositionPnlSection`)
+  - use `Boolean(balance) && balance !== '0'`, raw balance, or `fiat.balance > 0`. Test comma + threshold formats
 - **[code-021] Test ids: one nested `testIds.ts` per feature** (`TokenDetailsIds.overview.description`), not a `ComponentName.testIds.ts` file per component. Leave existing per-component `*.testIds.ts` alone unless already touching them.
-- **[code-022] No module-scope RN imports in test files whose jest.mock factories requireActual them** — every factory-local `const { View } = jest.requireActual('react-native')` becomes an `@typescript-eslint/no-shadow` warning. Alias: `const { View: MockSheetView } = jest.requireActual('react-native');`
-- **[code-023] Reanimated jest mock**: `jest.mock('react-native-reanimated', () => { const Reanimated = jest.requireActual('react-native-reanimated/mock'); return { ...Reanimated, Easing: Reanimated.Easing, useReducedMotion: jest.fn(() => false) }; })` — `Easing` direct (not `.Easing.Easing`), `Reanimated.Easing.Easing` is undefined (crashes module-scope `Easing.bezier(...)`); `Animated` must be a default `import Animated, { … } from 'react-native-reanimated'` — a named-import `Animated.View` is undefined under the mock; add `useReducedMotion`. Inspect `node_modules/react-native-reanimated/src/mock.ts` via rg/sed (runtime require fails on ESM/Flow).
-- **[code-024] design-system `Box`**: layout via `twClassName` only (`twClassName="flex-1 h-[12px] rounded-[4px] bg-border-muted"`; no flex/style props, TS2322). `react-native/no-inline-styles` rejects literal objects in `style` — dynamic colors + geometry go in the `useAnimatedStyle(() => ({ backgroundColor, height: '100%', width }))` return with deps array (`[backgroundColor, …]`), not `style={[{ backgroundColor, … }, animatedStyle]}`.
-- **[code-027] Intentionally-omitted exhaustive-deps reads → `useEffectEvent`**: wrap the read, call from the effect, don't add to deps. `useEffectEvent` is already used from effects in `PerpsModeSelectionView` and `useAdapterLifecycle`. Fallback when the omitted value is not a render snapshot: ref written by an earlier effect. Deleting the `eslint-disable` often reveals the next bailout in the same function (ASSETS-4322: `try/finally` in `refresh`).
-- **[code-028] `failRequest` must be a function declaration**: `function failRequest(message: string): never { throw new Error(message); }` — never write `const failRequest = (message: string): never => { throw new Error(message); }` — the arrow's `never` doesn't narrow the guarded binding inside `try` (TS2345/TS18048 on the value after `if (!x) failRequest(...)`); the declaration does (verified on `ManagePriceAlertsView`).
-- **[code-029] Render-time `Animated.Value` → `useAnimatedValue(n)`**: `useRef(new Animated.Value(n)).current` bails `Cannot access refs during render`; `react-compiler-marker@0.2.0` repeats the line once per downstream use. Replace with `useAnimatedValue(n)` (precedent: `ControllersGate.tsx`); component still compiles (`prunedMemoBlocks` 0). Don't move the ref into an effect — the value is read while rendering the animated style. Skill: `domains/assets/skills/react-compiler-migration/skill.md`.
-- **[code-030] Compiler-extracted helpers**: name like a hook (`useSyncedDataOrDefault`), reuse the existing props type with an index signature (`type Timeframe { [x: string]: string }`) instead of a new interface; if lint trips, check for shadowing/name collisions (`AssetDetailsActions.tsx` had a second `useSyncedDataOrDefault`). if lint trips explicit-function-return-type/naming-convention, check for shadowing/name collisions. Keep `yarn lint:tsc` in the loop — `yarn lint` alone passes on type errors.
-- **[code-031] Previous-key ref reset during render via `useState`**: `const [prevKeyRef, setPrevKeyRef] = useState(currentKey); if (prevKeyRef.current !== currentKey) { prevKeyRef.current = currentKey; setPrevKeyRef(currentKey); }` — never in an effect (fires for mount key). Shared-value bump (`lastErrorSV.set(Boolean(message))`) in same render pass. Compiler-accepted (adjust-state-while-rendering; `useSmartImageFallback`, `prunedMemoBlocks 5, memoValues 4, pruned 0/0`).
-- **[code-032] `''` fallback under oxlint `prefer-nullish-coalescing`** (flags `str || fallback` and the ternary): test length — `const perpSymbol = rwaTicker?.length ? rwaTicker : (symbol ?? '');` (general shape `str ? str : fallback`) — don't switch to `??`. Add a `''`-case test.
+- **[code-022] No module-scope RN imports in test files whose jest.mock factories requireActual them**:
+  - every factory-local `const { View } = jest.requireActual('react-native')` becomes an `@typescript-eslint/no-shadow` warning
+  - alias: `const { View: MockSheetView } = jest.requireActual('react-native');`
+- **[code-023] Reanimated jest mock**: `jest.mock('react-native-reanimated', () => { const Reanimated = jest.requireActual('react-native-reanimated/mock'); return { ...Reanimated, Easing: Reanimated.Easing, useReducedMotion: jest.fn(() => false) }; })`
+  - `Easing` direct (not `.Easing.Easing`), `Reanimated.Easing.Easing` is undefined (crashes module-scope `Easing.bezier(...)`)
+  - `Animated` must be a default `import Animated, { … } from 'react-native-reanimated'` — a named-import `Animated.View` is undefined under the mock
+  - add `useReducedMotion`
+  - inspect `node_modules/react-native-reanimated/src/mock.ts` via rg/sed (runtime require fails on ESM/Flow)
+- **[code-024] design-system `Box`**:
+  - layout via `twClassName` only (`twClassName="flex-1 h-[12px] rounded-[4px] bg-border-muted"`; no flex/style props, TS2322)
+  - `react-native/no-inline-styles` rejects literal objects in `style` — dynamic colors + geometry go in the `useAnimatedStyle(() => ({ backgroundColor, height: '100%', width }))` return with deps array (`[backgroundColor, …]`), not `style={[{ backgroundColor, … }, animatedStyle]}`
+- **[code-027] Intentionally-omitted exhaustive-deps reads → `useEffectEvent`**:
+  - wrap the read, call from the effect, don't add to deps
+  - `useEffectEvent` already used from effects in `PerpsModeSelectionView` and `useAdapterLifecycle`
+  - fallback when the omitted value is not a render snapshot: ref written by an earlier effect
+  - deleting the `eslint-disable` often reveals the next bailout in the same function (ASSETS-4322: `try/finally` in `refresh`)
+- **[code-028] `failRequest` must be a function declaration**: `function failRequest(message: string): never { throw new Error(message); }`
+  - never `const failRequest = (message: string): never => { throw new Error(message); }` — the arrow's `never` doesn't narrow the guarded binding inside `try` (TS2345/TS18048 on the value after `if (!x) failRequest(...)`)
+  - the declaration does (verified on `ManagePriceAlertsView`)
+- **[code-029] Render-time `Animated.Value` → `useAnimatedValue(n)`**:
+  - `useRef(new Animated.Value(n)).current` bails `Cannot access refs during render`; `react-compiler-marker@0.2.0` repeats the line once per downstream use
+  - replace with `useAnimatedValue(n)` (precedent: `ControllersGate.tsx`); component still compiles (`prunedMemoBlocks` 0)
+  - don't move the ref into an effect. The value is read while rendering the animated style
+  - skill: `domains/assets/skills/react-compiler-migration/skill.md`
+- **[code-030] Compiler-extracted helpers**:
+  - name like a hook (`useSyncedDataOrDefault`). Reuse the existing props type with an index signature (`type Timeframe { [x: string]: string }`), not a new interface
+  - if lint trips explicit-function-return-type/naming-convention, check for shadowing/name collisions (`AssetDetailsActions.tsx` had a second `useSyncedDataOrDefault`)
+  - keep `yarn lint:tsc` in the loop — `yarn lint` alone passes on type errors
+- **[code-031] Previous-key ref reset during render via `useState`**: `const [prevKeyRef, setPrevKeyRef] = useState(currentKey); if (prevKeyRef.current !== currentKey) { prevKeyRef.current = currentKey; setPrevKeyRef(currentKey); }`
+  - never in an effect (fires for mount key)
+  - shared-value bump (`lastErrorSV.set(Boolean(message))`) in same render pass
+  - compiler-accepted (adjust-state-while-rendering; `useSmartImageFallback`, `prunedMemoBlocks 5, memoValues 4, pruned 0/0`)
+- **[code-032] `''` fallback under oxlint `prefer-nullish-coalescing`** (flags `str || fallback` and the ternary):
+  - test length: `const perpSymbol = rwaTicker?.length ? rwaTicker : (symbol ?? '');` (general shape `str ? str : fallback`) — don't switch to `??`
+  - add a `''`-case test
 
 ## Troubleshooting and Pitfalls (TS)
 
 - **[ts-001] Jest coverage overhead**: always `yarn jest <filepath> --coverage=false`.
 - **[ts-002] Targeted testing**: affected files only; tests co-located with sources (`component.tsx` + `component.test.tsx`).
 - **[ts-003] Efficient linting**: `npx eslint <file>` directly (the `package.json` script is slow on this repo); format with `yarn prettier --write <file>`.
-- **[ts-004] `Asset.fiat` requires all three fields** — `fiat: { balance: number; currency: string; conversionRate: number }` from `@metamask/assets-controllers` — fixtures (`makeAsset({ fiat: ... })`) missing `conversionRate` pass jest, fail `yarn lint:tsc` at the consumer site (see `[shr-002]`).
-- **[ts-005] Restore `Date.now` for debounce/throttle tests**: `app/util/test/testSetup.js` stubs it to a constant (`jest.fn(() => 123)`) — any util tracking elapsed time via `Date.now()` (`lodash.debounce`, `lodash.throttle`, manual debouncers) never fires (5s timeouts). Per suite: `const frozenDateNow = Date.now; beforeAll(() => { Date.now = () => new Date().getTime(); }); afterAll(() => { Date.now = frozenDateNow; })`.
-- **[ts-006] `lint:tsc` errors in untouched files after rebase/cloud snapshot = stale `node_modules` vs `yarn.lock`** (e.g. `Property 'query' does not exist on type 'QueryClient'`, `Property X does not exist` on controller types). After `git rebase`/`git pull`, run `yarn install` before lint:tsc. Small-fix scope: pipe through `rg "<changed-file-1>|<changed-file-2>"` to prove zero errors in the diff, note staleness in PR.
-- **[ts-007] Probe compiler bailouts**: throw `new Error('PROBE_BAILOUT_TEST')` at the suspect line, run with `if (someCondition) { throw new Error('PROBE_BAILOUT_TEST'); }` at the suspect line: `react-compiler-marker --babel-plugin-path node_modules/babel-plugin-react-compiler --log-level all <file>`, expect it in the log, delete. One pass reports every BuildHIR finally/throw in a function; the next family hides until those are fixed — probe before scoping, re-probe to CompileSuccess.
-- **[ts-008] Bump heap: `NODE_OPTIONS=--max-old-space-size=8192`** for `yarn test:view:base` and `npx eslint` — 4GB default OOMs. `test:view:base` dies with `FATAL ERROR: Ineffective mark-compacts near heap limit / JavaScript heap out of memory`, exit code 0 and no `Tests:` line (reads as pass — confirm `PASS` exists; with the prefix `ExploreSearchScreen.view.test.tsx` ≈135s); `npx eslint <files>` has the same OOM but crashes loud (exit 134 + full V8 stack). `yarn jest` alone doesn't need it. `*.view.test.tsx` run only via `yarn test:view:base <file> --coverage=false` (`jest.config.view.js`) — plain `yarn jest <file>.view.test.tsx` uses `jest.config.js`, which ignores `.view.test.` paths: "No tests found", exit 1.
-- **[ts-009] Appium smoke triage: compare the SAME job on other open PRs, not main** (Smart E2E picks specs by diff risk). `gh pr list --repo MetaMask/metamask-mobile --state open --limit 25 --json number --jq '.[].number'`, then `gh pr checks $pr | grep "<job name>" | awk -F'\t' '{print $2}'` — most print nothing (shard not selected). Same spec AND assertion before calling flake, plus mechanism argument + passing sibling spec.
-  - `gh run view --job <id> --log-failed` returns only workflow-input echo lines — full `gh run view --job <id> --log` (~15k lines), grep `✘|[0-9]\) \[android-smoke\]|failed$|passed \(`.
-  - Real failures appear twice (automatic `Retry #1`); `NoSuchElementError: An element could not be located` floods = element-polling noise. Most PRs print `<not run>` for a shard — selection skipped it, keep scanning. `Smart E2E Selection` picks by diff risk: main green on the same job proves nothing.
-  - Confirmed flake: don't merge base for a fix — `gh run rerun <run-id> --repo MetaMask/metamask-mobile --failed`; 403 (cloud VMs) → ask human.
-- **[ts-010] React Compiler: `??` inside a logical test bails** ("Unexpected terminal kind `logical`") — hoist fallback to a `const` so the test is identifiers/calls only (`const fromAddress = from ?? ''; if (areAddressesEqual(fromAddress, ownAddress) || …)`). Same for `&&` inside a `.find()` predicate: block body, hoist the `?? ''`. Pure move, no semantic change.
-- **[ts-011] `renderHook` `result.current` sees only the last committed render** — self-correcting bugs are invisible; a test passes on broken code. Re-target at a failure mode that persists across renders, push per-render values into an array from a hook wrapper, or leave untested + say so.
-- **[ts-012] Reading CI logs mid-run**: `gh run view --log`/`--log-failed` refuse until the whole run completes — `gh api repos/<owner>/<repo>/actions/jobs/<job-id>/logs --allow-escape-sequences` streams a completed job's log immediately (job id from `gh run view <run-id> --json jobs`); without the flag: "terminal escape sequences" refusal (`gh run view --job <id> --log` fails the same way). Then `rg -a "Summary of all failing tests" -A30`. Appium logs have a NUL byte → `rg -a` or `sed -n '<start>,<end>p'` windows (rg silently stops at "binary file matches"). Fail-fast shards: cancelled siblings say "The operation was canceled" — root-cause only the shard with a real jest failure summary.
-- **[ts-013] TS2307 `./termsOfUseContent` = `setup:expo` never ran** — `app/util/termsOfUse/termsOfUseContent.ts` is gitignored, generated by the `Generate Terms of Use` task in `scripts/setup.mjs`; bare `yarn install` fails `TS2307: Cannot find module './termsOfUseContent'` in `termsOfUse.ts` and `index.test.tsx` (files you never touched). JS/TS-only change → reproduce just that task: `curl -sS -o ./docs/assets/termsOfUse.html https://legal.consensys.io/plain/terms-of-use/ && node -e "const fs=require('fs');fs.writeFileSync('./app/util/termsOfUse/termsOfUseContent.ts','export default '+JSON.stringify(fs.readFileSync('./docs/assets/termsOfUse.html','utf8'))+';')"`. <1s, stays out of the diff.
-- **[ts-018] Diagnose CI via the jobs API, not `gh pr checks` alone**: `gh api repos/<owner>/<repo>/actions/jobs/<job-id> --jq '{name, conclusion, steps: [.steps[] | select(.conclusion=="failure") | .name]}'`. `cancelled` + zero failed steps = fail-fast casualty — fix the job with a real failed step (or the aggregate `Check all jobs pass` gate, whose log JSON lists `"result": "failure"` per job); cancelled ones re-run green.
-- **[ts-024] Fetch playbook files (e.g. `MetaMask/metamask-mobile.md`) in full, never `head -c`/`tail -c` slices** — byte-slicing (`head -c 12000`) hides rules in the middle (cost: eslint OOM, `.view.test` files missed from validation). Harness output-cap policy → write to temp file, read in chunks. Do not truncate.
-- **[ts-025] GPG-signed commits need a real terminal**: `git commit` in the Cursor agent shell fails (`gpg: signing failed: No such file or directory`, `PINENTRY_LAUNCHED ... not a tty dumb`), even wrapped in `script`. Don't `--no-gpg-sign` / change `commit.gpgsign` — stage, ask user to commit in their terminal, continue with `git push` + `gh pr create`.
-- **[ts-026] Confirm Jest file selection with `--listTests` before long runs**: Don't pass `--testPathIgnorePatterns` alone (replacing ignore patterns drops the file filter → full suite). `yarn jest --listTests --coverage=false --testPathPattern='<anchored names>' --testPathIgnorePatterns='/.kilo/'` first, then the same flags without `--listTests`; unanchored paths match `.kilo/worktrees/**` copies.
-- **[ts-027] Videowright `Execution context was destroyed` right after new segments → re-run unchanged before debugging**; confirm the log shows `total frames` with no `Execution context` line. Re-run `npx videowright render <timeline>` unchanged. Log to file (`> /tmp/vw.log 2>&1; echo "exit $?"`), not tail (hides exit); confirm `total frames`.
+- **[ts-004] `Asset.fiat` requires all three fields**: `fiat: { balance: number; currency: string; conversionRate: number }` from `@metamask/assets-controllers`.
+  - fixtures (`makeAsset({ fiat: ... })`) missing `conversionRate` pass jest, fail `yarn lint:tsc` at the consumer site (see `[shr-002]`)
+- **[ts-005] Restore `Date.now` for debounce/throttle tests**:
+  - `app/util/test/testSetup.js` stubs it to a constant (`jest.fn(() => 123)`)
+  - any util tracking elapsed time via `Date.now()` (`lodash.debounce`, `lodash.throttle`, manual debouncers) never fires (5s timeouts)
+  - per suite: `const frozenDateNow = Date.now; beforeAll(() => { Date.now = () => new Date().getTime(); }); afterAll(() => { Date.now = frozenDateNow; })`
+- **[ts-006] `lint:tsc` errors in untouched files after rebase/cloud snapshot = stale `node_modules` vs `yarn.lock`** (e.g. `Property 'query' does not exist on type 'QueryClient'`, `Property X does not exist` on controller types):
+  - after `git rebase`/`git pull`, run `yarn install` before lint:tsc
+  - small-fix scope: pipe through `rg "<changed-file-1>|<changed-file-2>"` to prove zero errors in the diff, note staleness in PR
+- **[ts-007] Probe compiler bailouts**: throw `new Error('PROBE_BAILOUT_TEST')` at the suspect line, run with `if (someCondition) { throw new Error('PROBE_BAILOUT_TEST'); }` at the suspect line: `react-compiler-marker --babel-plugin-path node_modules/babel-plugin-react-compiler --log-level all <file>`
+  - expect it in the log, delete
+  - one pass reports every BuildHIR finally/throw in a function. The next family hides until those are fixed. Probe before scoping, re-probe to CompileSuccess
+- **[ts-008] Bump heap: `NODE_OPTIONS=--max-old-space-size=8192`** for `yarn test:view:base` and `npx eslint` — 4GB default OOMs.
+  - `test:view:base` dies with `FATAL ERROR: Ineffective mark-compacts near heap limit / JavaScript heap out of memory`, exit code 0 and no `Tests:` line (reads as pass — confirm `PASS` exists; with the prefix `ExploreSearchScreen.view.test.tsx` ≈135s)
+  - `npx eslint <files>` has the same OOM but crashes loud (exit 134 + full V8 stack)
+  - `yarn jest` alone doesn't need it
+  - `*.view.test.tsx` run only via `yarn test:view:base <file> --coverage=false` (`jest.config.view.js`) — plain `yarn jest <file>.view.test.tsx` uses `jest.config.js`, which ignores `.view.test.` paths: "No tests found", exit 1
+- **[ts-009] Appium smoke triage: compare the SAME job on other open PRs, not main** (Smart E2E picks specs by diff risk):
+  - `gh pr list --repo MetaMask/metamask-mobile --state open --limit 25 --json number --jq '.[].number'`, then `gh pr checks $pr | grep "<job name>" | awk -F'\t' '{print $2}'` — most print nothing (shard not selected)
+  - same spec AND assertion before calling flake, plus mechanism argument + passing sibling spec
+  - `gh run view --job <id> --log-failed` returns only workflow-input echo lines — full `gh run view --job <id> --log` (~15k lines), grep `✘|[0-9]\) \[android-smoke\]|failed$|passed \(`
+  - real failures appear twice (automatic `Retry #1`); `NoSuchElementError: An element could not be located` floods = element-polling noise
+  - most PRs print `<not run>` for a shard — selection skipped it, keep scanning
+  - `Smart E2E Selection` picks by diff risk: main green on the same job proves nothing
+  - confirmed flake: don't merge base for a fix — `gh run rerun <run-id> --repo MetaMask/metamask-mobile --failed`; 403 (cloud VMs) → ask human
+- **[ts-010] React Compiler: `??` inside a logical test bails** ("Unexpected terminal kind `logical`"):
+  - hoist fallback to a `const` so the test is identifiers/calls only (`const fromAddress = from ?? ''; if (areAddressesEqual(fromAddress, ownAddress) || …)`)
+  - same for `&&` inside a `.find()` predicate: block body, hoist the `?? ''`
+  - pure move, no semantic change
+- **[ts-011] `renderHook` `result.current` sees only the last committed render**:
+  - self-correcting bugs are invisible; a test passes on broken code
+  - re-target at a failure mode that persists across renders. Push per-render values into an array from a hook wrapper. Or leave untested + say so
+- **[ts-012] Reading CI logs mid-run**:
+  - `gh run view --log`/`--log-failed` refuse until the whole run completes — `gh api repos/<owner>/<repo>/actions/jobs/<job-id>/logs --allow-escape-sequences` streams a completed job's log immediately (job id from `gh run view <run-id> --json jobs`)
+  - without the flag: "terminal escape sequences" refusal (`gh run view --job <id> --log` fails the same way). Then `rg -a "Summary of all failing tests" -A30`
+  - Appium logs have a NUL byte → `rg -a` or `sed -n '<start>,<end>p'` windows (rg silently stops at "binary file matches")
+  - fail-fast shards: cancelled siblings say "The operation was canceled" — root-cause only the shard with a real jest failure summary
+- **[ts-013] TS2307 `./termsOfUseContent` = `setup:expo` never ran**:
+  - `app/util/termsOfUse/termsOfUseContent.ts` is gitignored, generated by the `Generate Terms of Use` task in `scripts/setup.mjs`
+  - bare `yarn install` fails `TS2307: Cannot find module './termsOfUseContent'` in `termsOfUse.ts` and `index.test.tsx` (files you never touched)
+  - JS/TS-only change → reproduce just that task: `curl -sS -o ./docs/assets/termsOfUse.html https://legal.consensys.io/plain/terms-of-use/ && node -e "const fs=require('fs');fs.writeFileSync('./app/util/termsOfUse/termsOfUseContent.ts','export default '+JSON.stringify(fs.readFileSync('./docs/assets/termsOfUse.html','utf8'))+';')"`. <1s, stays out of the diff
+- **[ts-018] Diagnose CI via the jobs API, not `gh pr checks` alone**:
+  - `gh api repos/<owner>/<repo>/actions/jobs/<job-id> --jq '{name, conclusion, steps: [.steps[] | select(.conclusion=="failure") | .name]}'`
+  - `cancelled` + zero failed steps = fail-fast casualty — fix the job with a real failed step (or the aggregate `Check all jobs pass` gate, whose log JSON lists `"result": "failure"` per job). Cancelled ones re-run green
+- **[ts-024] Fetch playbook files (e.g. `MetaMask/metamask-mobile.md`) in full, never `head -c`/`tail -c` slices**:
+  - byte-slicing (`head -c 12000`) hides rules in the middle (cost: eslint OOM, `.view.test` files missed from validation)
+  - harness output-cap policy → write to temp file, read in chunks. Do not truncate
+- **[ts-025] GPG-signed commits need a real terminal**:
+  - `git commit` in the Cursor agent shell fails (`gpg: signing failed: No such file or directory`, `PINENTRY_LAUNCHED ... not a tty dumb`), even wrapped in `script`
+  - don't `--no-gpg-sign` / change `commit.gpgsign` — stage, ask user to commit in their terminal, continue with `git push` + `gh pr create`
+- **[ts-026] Confirm Jest file selection with `--listTests` before long runs**:
+  - don't pass `--testPathIgnorePatterns` alone (replacing ignore patterns drops the file filter → full suite)
+  - `yarn jest --listTests --coverage=false --testPathPattern='<anchored names>' --testPathIgnorePatterns='/.kilo/'` first, then the same flags without `--listTests`
+  - unanchored paths match `.kilo/worktrees/**` copies
+- **[ts-027] Videowright `Execution context was destroyed` right after new segments → re-run unchanged before debugging**:
+  - re-run `npx videowright render <timeline>` unchanged
+  - log to file (`> /tmp/vw.log 2>&1; echo "exit $?"`), not tail (hides exit). Confirm the log shows `total frames` with no `Execution context` line
 - **[ts-028] Videowright code scenes**: `font-variant-ligatures:none;font-feature-settings:'liga' 0, 'calt' 0;` on the scene root (JetBrains Mono ligatures mangle `=>` `!==`). HTML-escape every label/caption — `innerHTML` eats `<Text>`.
-- **[ts-029] `.view.test.tsx` runs via `NODE_OPTIONS=--max-old-space-size=8192 yarn test:view:one <path>`** — default `jest.config.js` excludes `.*\.view\.test\.(ts|tsx)$` in `testPathIgnorePatterns`, so `yarn jest app/.../X.view.test.tsx` exits 1 "No tests found"; add `--forceExit` if passing-but-hanging.
-- **[ts-030] Suite passes then hangs = open handles → rerun once with `--forceExit`**, treat the pass as the signal (CI already runs `yarn test:unit ... --forceExit`). Investigate only on real failure.
-- **[ts-031] Merge first, install second on merge/babysit tasks**: merging updates `yarn.lock`; installing first = stale `node_modules` ([ts-006]) + false-green jest. Post-merge: `yarn install --immutable && yarn patch-package --error-on-fail`, re-run all validation. Missed patch symptom: `TypeError: Cannot read properties of undefined (reading 'style')` at react-native-material-textfield in App/SecuritySettings tests — looks like a merge regression. No `yarn jest --findRelatedTests` (pulls ~4k suites on shared hooks); pass the PR's `*.test.*` files explicitly. Missed-patch symptom: `TypeError: Cannot read properties of undefined (reading 'style')` at `react-native-material-textfield` in `App.test.tsx`/`SecuritySettings.test.tsx` — looks like a merge regression.
-- **[ts-032] Address test stubs: valid 40-hex addresses** (`0x1234567890abcdef1234567890abcdef12345678`) — short stubs (`'0xviewer'`) make `areAddressesEqual` / `selectSelectedInternalAccountAddress`-based case-insensitive match assertions fail (case-sensitive non-EVM branch) even when the code is correct.
-- **[ts-033] `within` is a module import, not from `render()`** — destructure only queries (`getByTestId`, `queryByTestId`, ...) from `render(...)`; `const { within } = render(...)` is `undefined` (no TS error) and `within(element)` throws `TypeError: within is not a function` at first scoped query.
-- **[ts-034] Firing `layout` on design-system `BottomSheetDialog` in Jest**: `fireEvent(el, 'layout', { nativeEvent: { layout: { height: 132 } }, persist: jest.fn() })` + `await waitFor(() => expect(spy).toHaveBeenLastCalledWith(132));` — without `persist` throws `event.persist is not a function` (the dialog spreads `onLayout` onto RN `KeyboardAvoidingView`, whose `_onLayout` is async and calls `event.persist()` first); without `waitFor` the spy has 0 calls.
-- **[ts-035] Never pass `-r` to rg by accident — it's the replace flag** (`rg -rn PAT` rewrites matches to literal `n` — `react-native-safe-area-context` → `react-native-n-context` — output still looks plausible). For line numbers use `-n` only; `-r` is exclusively `--replace`. Suspicious output → check flags first.
-- **[ts-036] Modal-wrapped design-system `BottomSheet` → `ModalSafeAreaProvider`, never unconditional `SafeAreaProvider`**: nested provider overwrites root insets on iOS — `useSafeAreaInsets().bottom` collapses to 0, footer buttons flush with sheet edge; device-QA-only, unit tests flatten insets. `ModalSafeAreaProvider` nests Android-only, passes through iOS.
-- **[ts-039] Atlassian MCP namespace absent → stop and report**: a Jira-gated ticket (live status, assignee, `human-only` check) can't be verified from the webhook snapshot. `GetDynamicTools` with no `atlassian` namespace and no `needsAuth` entry = no `getJiraIssue`. Anonymous `GET https://consensyssoftware.atlassian.net/rest/api/3/issue/<KEY>` 404 = private-project response, not a wrong key. An `mcpgateway` JWT in `CONSENSYS_MCP_API_TOKEN` is no substitute once `exp` is past. No code, no PR, no transition. Distinct from namespace present + `needsAuth` (can become ready later).
-- **[ts-040] Re-check the Atlassian namespace at the start of every Jira run** (`GetDynamicTools`) — sibling-run variance is real. When ready, the live ticket is the eligibility source, not the webhook snapshot.
-- **[ts-043] Pressable `accessibilityState` is a full object**: a `Pressable` passing `accessibilityState={{ busy, checked, expanded, disabled, selected }}` hands RN's resolved prop as a complete object — `expect(...).toStrictEqual({ busy: true })` fails on keys the test never set (`checked`, `expanded`); assert exact fields with `.toBe`.
-- **[ts-047] Fire sheet layout on the handler that is not the gesture host**: prefer `fireEvent.layout(getByTestId('bottom-sheet'), { ... })` on the node sharing the sheet's `onLayout` but not the `PanGestureHandler` host (in `TokenDetailsBottomSheet` the `BottomSheetDialog` fires layout, the `panGestureHandler` node hosts gestures); pair with `SystemEditText` over plain `TextInput` to keep the layout node reachable.
-- **[ts-048] Previous-render flags read stale through `getByType`**: `getByType(Balance).props.skipBalanceAnimation` keeps the first committed value — the RN Test Renderer never re-renders the memoized child after the `privacyMode` change. Assert follow-up state via `store.getState().settings.privacyMode === false` snapshot; import the real `PrivacyGate` from `'./PrivacyGate'` — `getByType` resolves by component identity, a stub type-checks but `TS2305`s on the mocked module.
-- **[ts-052] Fresh worktrees need nvm Node 24 first**: `export PATH="$HOME/.nvm/versions/node/v24.22.1/bin:$PATH"; hash -r` — system Node 26 breaks `yarn setup:expo` — `yarn allow-scripts` crashes `ReferenceError: require is not defined in ES module scope` (yargs ESM shim). Plus `NODE_OPTIONS=--max-old-space-size=8192` for jest/tsc/eslint.
-- **[ts-054] Never add defensive data fetching — reuse what's already loaded upstream**: trace what route/parent/screen already loads (route params, flagged pre-fetches, react-query caches); thread the object as source of truth. Flag rolling out → treat as on; no off-state hedges. When challenged: re-check, concede fast if the simple path holds, raise only concrete material edge cases in one line. Mobile: Token Details data comes from the route wrapper's `/v2/assets` query — enrich there, pass down; `usePerpsActions` reads `token` only.
-- **[ts-056] Fixed lint violation covered by `oxlint-suppressions.json` breaks lint**: `yarn lint:shard` (and `yarn lint`) fail "There are suppressions that do not occur anymore" → `node_modules/.bin/oxlint --prune-suppressions`, commit only that file's entry (removal only, keep trailing newline). Fresh-worktree `lint:tsc` fail on `termsOfUseContent` → copy from primary checkout or `yarn setup:expo`.
-- **[ts-058] Seed online NetInfo in component-view tests**: `app/__mocks__/@react-native-community/netinfo.ts` (default offline) for views gating on `useNetworkTier()`/`useNetInfo()` — `__setMockNetInfo({ type: 'wifi', isInternetReachable: true })` before render, `__resetMockNetInfo()` in teardown. Don't stub `NativeModules.RNCNetInfo` or call `refresh()`.
+- **[ts-029] `.view.test.tsx` runs via `NODE_OPTIONS=--max-old-space-size=8192 yarn test:view:one <path>`**:
+  - default `jest.config.js` excludes `.*\.view\.test\.(ts|tsx)$` in `testPathIgnorePatterns`, so `yarn jest app/.../X.view.test.tsx` exits 1 "No tests found"
+  - add `--forceExit` if passing-but-hanging
+- **[ts-030] Suite passes then hangs = open handles → rerun once with `--forceExit`**:
+  - treat the pass as the signal (CI already runs `yarn test:unit ... --forceExit`). Investigate only on real failure
+- **[ts-031] Merge first, install second on merge/babysit tasks**:
+  - merging updates `yarn.lock`; installing first = stale `node_modules` ([ts-006]) + false-green jest
+  - post-merge: `yarn install --immutable && yarn patch-package --error-on-fail`, re-run all validation
+  - no `yarn jest --findRelatedTests` (pulls ~4k suites on shared hooks); pass the PR's `*.test.*` files explicitly
+  - missed-patch symptom: `TypeError: Cannot read properties of undefined (reading 'style')` at `react-native-material-textfield` in `App.test.tsx`/`SecuritySettings.test.tsx` — looks like a merge regression
+- **[ts-032] Address test stubs: valid 40-hex addresses** (`0x1234567890abcdef1234567890abcdef12345678`):
+  - short stubs (`'0xviewer'`) make `areAddressesEqual` / `selectSelectedInternalAccountAddress`-based case-insensitive match assertions fail (case-sensitive non-EVM branch) even when the code is correct
+- **[ts-033] `within` is a module import, not from `render()`**:
+  - destructure only queries (`getByTestId`, `queryByTestId`, ...) from `render(...)`
+  - `const { within } = render(...)` is `undefined` (no TS error) and `within(element)` throws `TypeError: within is not a function` at first scoped query
+- **[ts-034] Firing `layout` on design-system `BottomSheetDialog` in Jest**:
+  - `fireEvent(el, 'layout', { nativeEvent: { layout: { height: 132 } }, persist: jest.fn() })` + `await waitFor(() => expect(spy).toHaveBeenLastCalledWith(132));`
+  - without `persist` throws `event.persist is not a function` (the dialog spreads `onLayout` onto RN `KeyboardAvoidingView`, whose `_onLayout` is async and calls `event.persist()` first)
+  - without `waitFor` the spy has 0 calls
+- **[ts-035] Never pass `-r` to rg by accident — it's the replace flag** (`rg -rn PAT` rewrites matches to literal `n` — `react-native-safe-area-context` → `react-native-n-context` — output still looks plausible):
+  - for line numbers use `-n` only; `-r` is exclusively `--replace`
+  - suspicious output → check flags first
+- **[ts-036] Modal-wrapped design-system `BottomSheet` → `ModalSafeAreaProvider`, never unconditional `SafeAreaProvider`**:
+  - nested provider overwrites root insets on iOS. `useSafeAreaInsets().bottom` collapses to 0. Footer buttons flush with sheet edge. Device-QA-only, unit tests flatten insets
+  - `ModalSafeAreaProvider` nests Android-only, passes through iOS
+- **[ts-039] Atlassian MCP namespace absent → stop and report**:
+  - a Jira-gated ticket (live status, assignee, `human-only` check) can't be verified from the webhook snapshot
+  - `GetDynamicTools` with no `atlassian` namespace and no `needsAuth` entry = no `getJiraIssue`
+  - anonymous `GET https://consensyssoftware.atlassian.net/rest/api/3/issue/<KEY>` 404 = private-project response, not a wrong key
+  - an `mcpgateway` JWT in `CONSENSYS_MCP_API_TOKEN` is no substitute once `exp` is past
+  - no code, no PR, no transition. Distinct from namespace present + `needsAuth` (can become ready later)
+- **[ts-040] Re-check the Atlassian namespace at the start of every Jira run** (`GetDynamicTools`):
+  - sibling-run variance is real
+  - when ready, the live ticket is the eligibility source, not the webhook snapshot
+- **[ts-043] Pressable `accessibilityState` is a full object**:
+  - a `Pressable` passing `accessibilityState={{ busy, checked, expanded, disabled, selected }}` hands RN's resolved prop as a complete object
+  - `expect(...).toStrictEqual({ busy: true })` fails on keys the test never set (`checked`, `expanded`)
+  - assert exact fields with `.toBe`
+- **[ts-047] Fire sheet layout on the handler that is not the gesture host**:
+  - prefer `fireEvent.layout(getByTestId('bottom-sheet'), { ... })` on the node sharing the sheet's `onLayout` but not the `PanGestureHandler` host (in `TokenDetailsBottomSheet` the `BottomSheetDialog` fires layout, the `panGestureHandler` node hosts gestures)
+  - pair with `SystemEditText` over plain `TextInput` to keep the layout node reachable
+- **[ts-048] Previous-render flags read stale through `getByType`**:
+  - `getByType(Balance).props.skipBalanceAnimation` keeps the first committed value. The RN Test Renderer never re-renders the memoized child after the `privacyMode` change
+  - assert follow-up state via `store.getState().settings.privacyMode === false` snapshot
+  - import the real `PrivacyGate` from `'./PrivacyGate'` — `getByType` resolves by component identity, a stub type-checks but `TS2305`s on the mocked module
+- **[ts-052] Fresh worktrees need nvm Node 24 first**:
+  - `export PATH="$HOME/.nvm/versions/node/v24.22.1/bin:$PATH"; hash -r` — system Node 26 breaks `yarn setup:expo` — `yarn allow-scripts` crashes `ReferenceError: require is not defined in ES module scope` (yargs ESM shim)
+  - plus `NODE_OPTIONS=--max-old-space-size=8192` for jest/tsc/eslint
+- **[ts-054] Never add defensive data fetching — reuse what's already loaded upstream**:
+  - trace what route/parent/screen already loads (route params, flagged pre-fetches, react-query caches). Thread the object as source of truth
+  - flag rolling out → treat as on; no off-state hedges
+  - when challenged: re-check. Concede fast if the simple path holds. Raise only concrete material edge cases, one line
+  - mobile: Token Details data comes from the route wrapper's `/v2/assets` query. Enrich there, pass down. `usePerpsActions` reads `token` only
+- **[ts-056] Fixed lint violation covered by `oxlint-suppressions.json` breaks lint**:
+  - `yarn lint:shard` (and `yarn lint`) fail "There are suppressions that do not occur anymore" → `node_modules/.bin/oxlint --prune-suppressions`. Commit only that file's entry (removal only, keep trailing newline)
+  - fresh-worktree `lint:tsc` fail on `termsOfUseContent` → copy from primary checkout or `yarn setup:expo`
+- **[ts-058] Seed online NetInfo in component-view tests**:
+  - `app/__mocks__/@react-native-community/netinfo.ts` (default offline) for views gating on `useNetworkTier()`/`useNetInfo()`
+  - `__setMockNetInfo({ type: 'wifi', isInternetReachable: true })` before render, `__resetMockNetInfo()` in teardown
+  - don't stub `NativeModules.RNCNetInfo` or call `refresh()`
