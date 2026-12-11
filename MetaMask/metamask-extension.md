@@ -14,6 +14,7 @@ These are environment-specific guidelines and mandatory workflows.
     - Unquoted `in:title` with the *fix* phrasing (`in:title ERC-1155 transfer amount` found the PR after three keyword searches found nothing).
     - Read the issue number off a matching PR's `Fixes #N` line instead of hunting the issue separately — satisfies `[shr-002]` traceability in one call.
 - **[shr-006] Resume Bugbot triage from remote state**: Before switching branches or installing dependencies, query unresolved review threads with their reply bodies and fetch current remote heads. If an existing marked reply names a fix, verify the code on the current head, verify the fix and parent heads are already ancestors of the stacked child heads, and check CI buckets. If all agree, resolve the already-answered thread without repeating the reply, committing, or pushing.
+- **[shr-007] metamask-extension PRs use same-repo heads, not fork heads**: this machine pushes branches directly to `MetaMask/metamask-extension` (origin = upstream, no fork). Create PRs with `gh pr create --repo MetaMask/metamask-extension --base main --head <branch-name>` (bare branch name). The fork form `--head Prithpal-Sooriya:<branch>` fails with `GraphQL: Head repository can't be blank ... No commits between`, which looks like a missing push but isn't — verify with `git ls-remote origin refs/heads/<branch>` before retrying.
 
 ## Useful Code Snippets and Templates (CODE)
 
