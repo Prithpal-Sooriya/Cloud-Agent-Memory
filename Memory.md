@@ -30,7 +30,7 @@ Evolving playbook accumulating strategies for all projects.
 ### Troubleshooting and Pitfalls (TS)
 
 - **[ts-001] Explicit Node 24 PATH on cloud VMs**: after `nvm install/use 24`, `PATH="$HOME/.nvm/versions/node/$(nvm current)/bin:$PATH"; hash -r` — `nvm use` alone can leave `/exec-daemon/node` (Node 22) winning `which node`.
-- **[ts-002] PAT-prefix every `gh issue list` on this repo**: read-only default token makes `gh issue list --search` return placeholder `{number:0}` rows and `--label`/unfiltered `--state open` return real `[]` with exit 0 — both look like "no issues", not 403. Always `GH_TOKEN="$CLOUD_AGENT_WRITE_ISSUES_PAT" gh issue list ...`.
+- **[ts-002] PAT-prefix every `gh issue list` on this repo**: read-only default token makes `gh issue list --search` return placeholder `{number:0}` rows and `gh issue list --label` / unfiltered `--state open` return real `[]` with exit 0 — both look like "no issues", not 403. Always `GH_TOKEN="$CLOUD_AGENT_WRITE_ISSUES_PAT" gh issue list ...`.
 
 ## Repository Specifics
 
@@ -103,10 +103,19 @@ Labels: `memory-update` always + one repo label (`metamask-core`/`metamask-exten
 https://github.com/Prithpal-Sooriya/Cloud-Agent-Memory/issues/new?template=memory-update.yml&labels=memory-update,<repo-label>
 ```
 
-Optional prefill via query params matching field ids (URL-encode; `/` → `%2F`): `title`, `repository`, `operation`, `section` (exact dropdown text, e.g. `TS+%E2%80%94+Troubleshooting+and+Pitfalls`), `target_id`, `reasoning`, `proposed_entry`, `evidence`.
+Optional prefill via query params matching each field's `id` (URL-encode values; `/` → `%2F`, spaces → `+`):
+
+- `title=Memory+Update%3A+%5BUPDATE%5D+Refine+memory+limits`
+- `repository=MetaMask%2Fmetamask-extension`
+- `operation=UPDATE`
+- `section=TS+%E2%80%94+Troubleshooting+and+Pitfalls` (must match the dropdown option text exactly)
+- `target_id=ts-001`
+- `reasoning=...` / `proposed_entry=...` / `evidence=...`
+
+A fully-prefilled URL is long but valid; the reviewer just confirms and clicks Submit.
 
 **Body schema** (mirrored in `.github/ISSUE_TEMPLATE/memory-update.md`): Repository / Operation (ADD|UPDATE) / Section (SHR|CODE|TS) / Target ID (existing ID or `NEW`), then `### Reasoning` (root cause from session trace), `### Proposed Entry (Copy-Paste Ready)` fenced markdown, `### Evidence` (links).
 
 ### 4. Grow-and-Refine Note
 
-Always share the issue URL with the user. Curation — assigning real IDs, replacing old bullets on UPDATEs, deciding survivors — runs unattended via the `update-memory` skill (`skills/update-memory/SKILL.md`), one draft PR per playbook. The user's gate is reviewing/merging that PR, not approving each delta along the way.
+Always share the issue URL with the user. Curation — assigning real IDs to `[*-NEW]` placeholders, replacing the old bullet on UPDATEs, deciding survivors — runs unattended via the `update-memory` skill (`skills/update-memory/SKILL.md`), one draft PR per playbook. The user's gate is reviewing/merging that PR, not approving each delta along the way.
