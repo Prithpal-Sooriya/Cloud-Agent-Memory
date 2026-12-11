@@ -1,25 +1,38 @@
 # Playbook: MetaMask/metamask-extension
 
-This is an evolving playbook. Rules are structured as itemized bullets with unique IDs to allow for incremental updates and to prevent "context collapse".
+Evolving playbook. Bullets have unique IDs for incremental updates without "context collapse".
 
 ## Strategies and Hard Rules (SHR)
 
-These are environment-specific guidelines and mandatory workflows.
-
-- **[shr-001] Environment Setup**: `nvm install && corepack enable && yarn install`, then pin Node to the **literal `.nvmrc` version** (not `nvm current`): `export PATH="$HOME/.nvm/versions/node/v<version>/bin:$PATH"; hash -r`. Applies on cloud VMs AND local machines — any shell whose default `node` is older than `.nvmrc` fails `yarn install` project validation ("current Node version X does not satisfy the required version"), so pin **before** the first `yarn install`, not after it fails. `nvm use` alone loses to `/exec-daemon/node` (Node 22) on PATH; `$(nvm current)` chained after `nvm install` returns the *pre-install* version — wrong pin fails `yarn install` with `"current Node version X does not satisfy the required version"`. Verify with `node --version` before yarn. Also `export COREPACK_ENABLE_DOWNLOAD_PROMPT=0` (see `[ts-005]`). **Decide with `ls -d node_modules`, not the log**: `/tmp/cursor/async-install/install-user.log` saying `"Started from stale build ..., skipping install script"` means no repo has `node_modules`, but `/tmp/cursor/` may be **missing entirely** (background setup never scheduled) — a missing log is not evidence that install succeeded. Run install in tmux (~1–3 min, redirect to a file) and keep editing while it runs; the repo is fully readable/editable without `node_modules`.
-- **[shr-002] Pre-Commit Validation**: Before pushing, run `yarn lint:tsc > /tmp/tsc.log 2>&1`. Your changed files must have zero errors (`grep "error TS" /tmp/tsc.log | grep -c <your paths>` is 0). If errors appear only in files you did not touch and also show up on `origin/main`, they are pre-existing: note them and push anyway. Do not fix them in the PR (see `[shr-003]`).
-- **[shr-003] Dependency Upgrade Scoping**: When upgrading dependencies, only modify `package.json` and `yarn.lock`. If TypeScript or lint errors appear in other files, verify they are directly caused by the upgrade before touching them. Pre-existing issues should not be addressed in the upgrade PR.
-- **[shr-004] Cloud Task Instructions Priority**: When Cloud Agent instructions require committing, pushing, or running tests, follow those requirements even if repo-level `AGENTS.md` says not to commit/stage by default.
-- **[shr-005] Search for in-flight PRs before implementing an issue fix**: Popular MetaMask issues often already have a community PR open. Before coding, run `gh api -X GET search/issues -f q='repo:MetaMask/<repo> is:pr is:open in:title <fix keywords>'` and search the issue number itself (`q='repo:... <issue-number>'`) to catch duplicates; call out any duplicate PR in the summary and PR body so the reviewer can pick.
-    - Unquoted `in:title` with the *fix* phrasing (`in:title ERC-1155 transfer amount` found the PR after three keyword searches found nothing).
-    - Read the issue number off a matching PR's `Fixes #N` line instead of hunting the issue separately — satisfies `[shr-002]` traceability in one call.
-- **[shr-006] Resume Bugbot triage from remote state**: Before switching branches or installing dependencies, query unresolved review threads with their reply bodies and fetch current remote heads. If an existing marked reply names a fix, verify the code on the current head, verify the fix and parent heads are already ancestors of the stacked child heads, and check CI buckets. If all agree, resolve the already-answered thread without repeating the reply, committing, or pushing.
+- **[shr-001] Environment Setup**:
+  - `nvm install && corepack enable && yarn install`, then pin Node to the **literal `.nvmrc` version** (not `nvm current`): `export PATH="$HOME/.nvm/versions/node/v<version>/bin:$PATH"; hash -r`
+  - `nvm use` alone loses to `/exec-daemon/node` (Node 22)
+  - `$(nvm current)` chained after `nvm install` returns the pre-install version
+  - wrong pin fails `yarn install` with `"current Node version X does not satisfy the required version"`
+  - pin BEFORE first install, verify `node --version`. Also `export COREPACK_ENABLE_DOWNLOAD_PROMPT=0` (`[ts-005]`)
+  - decide with `ls -d node_modules`, not the log: `/tmp/cursor/async-install/install-user.log` `"Started from stale build ..., skipping install script"` means no repo has node_modules
+  - `/tmp/cursor/` may be missing entirely (background setup never scheduled). Missing log ≠ install succeeded
+  - run install in tmux (~1–3 min, redirect to file). Repo is fully readable without node_modules
+- **[shr-002] Pre-push validation**:
+  - `yarn lint:tsc > /tmp/tsc.log 2>&1`
+  - changed files must have zero errors (`grep "error TS" /tmp/tsc.log | grep -c <your paths>` = 0)
+  - errors only in untouched files that also show on `origin/main` = pre-existing. Note and push, don't fix in the PR (`[shr-003]`)
+- **[shr-003] Dependency-upgrade scoping**: only `package.json` + `yarn.lock`. Verify other-file errors are directly caused before touching. Pre-existing issues stay out of the upgrade PR.
+- **[shr-004] Cloud task instructions win**: Cloud Agent instructions requiring commit/push/tests override repo `AGENTS.md` "don't commit/stage by default".
+- **[shr-005] Search for in-flight PRs before implementing an issue fix**:
+  - popular issues often have a community PR open
+  - `gh api -X GET search/issues -f q='repo:MetaMask/<repo> is:pr is:open in:title <fix keywords>'` + search the issue number itself (`q='repo:... <issue-number>'`)
+  - call out any duplicate PR in the summary and PR body. Reviewer picks
+  - unquoted `in:title` with the *fix* phrasing finds PRs keyword searches miss. `in:title ERC-1155 transfer amount` found the PR after three keyword searches found nothing
+  - read the issue number off a matching PR's `Fixes #N` line instead of hunting the issue separately. Satisfies `[shr-002]` traceability in one call
+- **[shr-006] Resume Bugbot triage from remote state**:
+  - before switching branches/installing: query unresolved review threads with reply bodies + fetch remote heads
+  - marked reply names a fix → verify: code on current head. Fix and parent heads are ancestors of stacked child heads. CI buckets agree
+  - all agree → resolve the already-answered thread. No repeating/replying/committing/pushing
 
 ## Useful Code Snippets and Templates (CODE)
 
-Reusable patterns and specific syntax requirements.
-
-- **[code-001] Mocha Type Fix**: When using `it.each` for table-driven tests, prepend the call with a TypeScript override to avoid type-definition errors, and annotate the callback arguments explicitly. The `@ts-expect-error` suppresses `it.each` itself, so parameter inference becomes implicit `any` (TS7031) unless the callback is typed. _Reference:_ `ui/components/app/alert-system/utils.test.ts`.
+- **[code-001] Mocha `it.each` type fix**: prepend `@ts-expect-error` + annotate callback args explicitly (the suppression makes params implicit `any`, TS7031). Reference: `ui/components/app/alert-system/utils.test.ts`.
 
   ```typescript
   // @ts-expect-error This is missing from the Mocha type definitions
@@ -27,46 +40,92 @@ Reusable patterns and specific syntax requirements.
     // ...
   });
   ```
-- **[code-002] Arc / Stable dual-identity gas tokens (USDC, USDT0)**: On Arc (`0x13b2`/`eip155:5042`) the native gas token IS USDC; the same balance also exists as ERC-20 at `0x3600000000000000000000000000000000000000` (Stable: USDT0 at `0x779ded0c9e1022225f8e0630b35a9b54be713736`). Accounts API returns both: native `eip155:5042/slip44:5042` @ 18 decimals, ERC-20 @ 6 decimals, identical amounts, both priced. Never "unify" the two — they are deliberately opposite:
-    - Asset-list / send keeps **native**, hides ERC-20 via `ui/components/app/assets/enablement/networks-customization.ts`.
-    - Swap / bridge does the reverse: hides **native** via `BRIDGE_ASSET_PICKER_HIDDEN_ASSETS` in `shared/constants/bridge.ts` (router only validated for the ERC-20).
-    - Under assets-unify-state the native row is *derived*, not stored: `getAccountTrackerControllerAccountsByChainId` in `shared/lib/selectors/assets-migration.ts` (mirrored in mobile `app/selectors/assets/assets-migration.ts`) emits it only when `AssetsController.assetsInfo[assetId].type === 'native'`, seeded from `packages/assets-controller/src/defaults.ts`. Any filter that removes the ERC-20 must first confirm the native entry is present — otherwise the token drops from the list while `assetsBalance` still counts it (ASSETS-3900).
-    - `useArcDefaultTokens` (both clients) imports the ERC-20 id into custom assets, so manual import of `0x3600...` reports `"token already added"`.
-- **[code-003] Module-level in-flight request cache**: Reset a de-dup promise with `.finally()` on the *assigned* promise (`refreshPromise ??= doFetch().finally(() => { refreshPromise = undefined; })`), never a `finally` block inside an IIFE. A sync throw in the async prologue makes the inner `finally` run before the assignment, permanently pinning a settled promise so the request never retries. Cover with a "retries after failure" test. _Reference:_ `shared/lib/token-api/supported-networks.ts`.
-- **[code-004] assets-unify-state hide invariant**: Hiding a token MUST set `assetPreferences[assetId].hidden` via `AssetsController.hideAsset` (dispatch `actions.hideAsset(toAssetId(address, chainId))`). `removeCustomAsset` is NOT a hide: `shared/lib/selectors/assets-migration.ts` derives `allTokens` from `assetsBalance ∪ customAssets` but derives `allIgnoredTokens` only from `assetPreferences[*].hidden`, and `addCustomAsset` seeds a zero-balance `assetsBalance` entry — assets dropped from `customAssets` stay visible. `@metamask/assets-controllers` `selectAllEvmAssets` / `selectAllMultichainAssets` skip only assets in `allIgnoredTokens` / `allIgnoredAssets`. Mirror `ui/pages/token-management/token-management.tsx`: dispatch `ignoreTokens` / `multichainIgnoreAssets` **and** `hideAsset` unconditionally. Writes gated on compile-time `ASSETS_UNIFIED_STATE_ENABLED` (true in `builds.yml`); reads additionally gated on remote `assetsUnifyState` — write-side bugs reproduce only for rollout users (reads as flakiness in reports). Keep addresses checksummed end-to-end (`normalizeAssetId`, `toChecksumHexAddress`); lowercasing silently breaks the `includes()` filter.
+- **[code-002] Arc / Stable dual-identity gas tokens (USDC, USDT0)**:
+  - on Arc (`0x13b2`/`eip155:5042`) native gas token IS USDC. Same balance also ERC-20 at `0x3600000000000000000000000000000000000000` (Stable: USDT0 at `0x779ded0c9e1022225f8e0630b35a9b54be713736`)
+  - Accounts API returns both: native `eip155:5042/slip44:5042` @ 18 decimals, ERC-20 @ 6. Identical amounts, both priced. Never "unify" — deliberately opposite:
+  - asset-list/send: keep **native**, hide ERC-20 via `ui/components/app/assets/enablement/networks-customization.ts`
+  - swap/bridge: reverse. Hide **native** via `BRIDGE_ASSET_PICKER_HIDDEN_ASSETS` in `shared/constants/bridge.ts` (router validated for ERC-20 only)
+  - under assets-unify-state the native row is *derived*, not stored: `getAccountTrackerControllerAccountsByChainId` (`shared/lib/selectors/assets-migration.ts`, mirrored in mobile at `app/selectors/assets/assets-migration.ts`) emits it only when `AssetsController.assetsInfo[assetId].type === 'native'`, seeded from `packages/assets-controller/src/defaults.ts`
+  - any filter removing the ERC-20 must first confirm the native entry is present. Else token drops from list while `assetsBalance` still counts it (ASSETS-3900)
+  - `useArcDefaultTokens` imports the ERC-20 id → manual import of `0x3600...` reports `"token already added"`
+- **[code-003] Module-level in-flight request cache**:
+  - reset the de-dup promise with `.finally()` on the *assigned* promise: `refreshPromise ??= doFetch().finally(() => { refreshPromise = undefined; })`. Never a `finally` inside an IIFE
+  - a sync throw in the async prologue runs the inner `finally` before the assignment. Pins a settled promise → request never retries
+  - cover with a "retries after failure" test. Reference: `shared/lib/token-api/supported-networks.ts`
+- **[code-004] assets-unify-state hide invariant**:
+  - hiding a token MUST set `assetPreferences[assetId].hidden` via `AssetsController.hideAsset` (dispatch `actions.hideAsset(toAssetId(address, chainId))`)
+  - `removeCustomAsset` is NOT a hide: `allTokens` derives from `assetsBalance ∪ customAssets` but `allIgnoredTokens` only from `assetPreferences[*].hidden`, and `addCustomAsset` seeds a zero-balance `assetsBalance` entry. Dropped custom assets stay visible
+  - `selectAllEvmAssets`/`selectAllMultichainAssets` skip only `allIgnoredTokens`/`allIgnoredAssets`
+  - mirror `ui/pages/token-management/token-management.tsx`: dispatch `ignoreTokens`/`multichainIgnoreAssets` **and** `hideAsset` unconditionally
+  - writes gated on compile-time `ASSETS_UNIFIED_STATE_ENABLED` (true in `builds.yml`); reads additionally on remote `assetsUnifyState`. Write-side bugs reproduce only for rollout users (reads as flakiness)
+  - keep addresses checksummed end-to-end (`normalizeAssetId`, `toChecksumHexAddress`). Lowercasing silently breaks `includes()`
 
 ## Troubleshooting and Pitfalls (TS)
 
-Lessons learned from past execution failures or resource constraints.
-
-- **[ts-001] Memory-Efficient Testing**: When running specific tests via `yarn jest <path>`, if the process encounters RAM memory limits, prepend the command with `NODE_OPTIONS=--max-old-space-size=4096`. Note that the full `yarn test` suite is prone to timeouts.
-- **[ts-002] Jest Coverage Overhead**: Always append `--coverage=false` when running individual Jest tests to reduce execution time and resource consumption.
-- **[ts-003] Ticket attachments unreachable — reconstruct state from public MetaMask APIs**: Jira / Slack attachments cannot be downloaded on a Cursor Cloud VM (Jira attachment REST → 403 without an Atlassian token, Atlassian MCP has no attachment tool, `FetchMcpResource` → 404, Slack DM → `channel_not_found`). Don't burn calls. Pull the address from the ticket and query directly:
-    - `https://accounts.api.cx.metamask.io/v5|v6/multiaccount/balances?accountIds=eip155:<chain>:<address>&networks=eip155:<chain>` — exact CAIP-19 asset IDs, decimals, balances the client will persist.
-    - `.../v2/accounts/<address>/balances?networks=<decimalChainId>` — v2 shape.
-    - `.../v1/supportedNetworks` — chain coverage.
-    - `https://price.api.cx.metamask.io/v3/spot-prices?assetIds=<caip19,...>&vsCurrency=usd` — pricing.
-
-    Stronger evidence than a state dump: shows what the controller *will* receive. Note: `$JIRA_INTEGRATION_PLAYBOOK_URL` may hold a **local machine path**, not a URL — probe with `${VAR:0:30}` (full value is redacted in tool output) and skip if not fetchable.
-- **[ts-004] Use the Grep tool, not shell `rg`, when match text matters**: `rg` via the Shell tool can return output with *matched substrings replaced* — searching `0x3600...|ARC_USDC|eip155:5042` returned lines where `ARC_USDC_ERC20_TOKEN_ADDRESS` had become `n_ERC20_TOKEN_ADDRESS` and every address / CAIP id had become a bare `n`. Paths and line numbers stay correct, so shell `rg` is still fine for "which files mention this" — never trust it for reading identifiers, addresses, or asset IDs. Use the Grep tool (correct rendering, supports `-C` / `glob` / `type`); fall back to reading the file.
-- **[ts-005] Corepack hydration before install**: Keep the no-prompt environment and pinned Node setup (`export COREPACK_ENABLE_DOWNLOAD_PROMPT=0`, Node per `.nvmrc`). When a fresh worktree has no node_modules state file, call `corepack hydrate .yarn/yarn-corepack.tgz --activate` directly, then `yarn install --immutable`. Do not call `yarn yarn-binary:hydrate` first: Yarn may refuse to run the workspace script before installation.
-- **[ts-006] Use `gh api search/issues`, not `gh issue list --search`, on cloud VMs**: Read-only cloud `gh` makes `gh issue list --search "..." --json number,title,url` exit 0 with placeholder rows (`[{"number":0,"title":"","url":""}]`) — silent, not a failure. Use instead: `gh api -X GET search/issues -f q='repo:<owner>/<repo> is:issue <terms>' --jq '.items[] | "\(.number) | \(.state) | \(.title)"'`. Search is fuzzy (quoted `in:title` phrases often ignored); no matches may mean Jira-only — MetaMask webhook reports use `[url|url]` markup and often have no GitHub issue. Then satisfy `[shr-002]` by describing the report in the PR body, not inventing an issue number.
-- **[ts-007] `yarn lint:eslint <paths>` is not scoped — it lints the whole repo, and it needs the explicit flat config**: Package script hardcodes `eslint .`, so paths you pass are appended to `.` rather than replacing it. On a fresh cloud VM (cold `node_modules/.cache/eslint` cache) a "3-file lint" takes ~10 min wall / ~12 min CPU and prints nothing until it finishes — looks like a hang. Confirm with `ps -eo pid,etime,time,args | grep eslint` (growing `TIME` column means it is working, not blocked). For scoped linting use `yarn lint:changed:fix` (git-changed files, ~1s for a few files) or call the binary with the explicit config: `NODE_OPTIONS='--max-old-space-size=6144' npx eslint <paths> -c ./.eslintrc.js`. Despite the filename, `.eslintrc.js` exports ESLint 9 flat config; do not set `ESLINT_USE_FLAT_CONFIG=false` (standalone default-config lookup fails and forcing legacy mode throws a circular-config error). Formatter-only output from `lint:changed:fix` can mean ESLint also passed silently; it runs ESLint with `-c` and propagates its exit status. `yarn lint:changed:fix` prints only the oxfmt formatter summary ("Formatting and linting N changed files"); full-repo `yarn lint:eslint` is still the way to be certain ESLint is clean before pushing — budget the time and start it in tmux alongside other work.
-- **[ts-008] Extension dependency changes cascade into LavaMoat/e2e failures**: Any change to `yarn.lock` (preview aliases, dep bumps, dedupe) can invalidate the checked-in LavaMoat runtime policies. Symptom: all e2e-chrome/firefox jobs fail fast with `.controller-loaded` timeout while builds and unit tests pass — a stale policy blocks a module at boot. The log line just above the timeout is the real error, for example `Policy does not allow importing @metamask/assets-controllers from @metamask/assets-controller`. Always run `yarn lint:lockfile:dedupe` (fix with `yarn dedupe`) and regenerate ALL policies via `yarn lavamoat:auto` (needs ~16GB RAM; takes ~20 min), then commit the regenerated `lavamoat/**/policy.json`. Do not skip regeneration because an older bump commit's policy diff is already on main: deduping two copies of a package (assets-controllers 112.2.0 plus 113.0.0 into a single 113.0.0) renames the compartment from `@metamask/assets-controller>@metamask/assets-controllers` to `@metamask/assets-controllers`, and main's policy still names the nested one. Diagnose by comparing `validate-lavamoat-policies` job conclusions across runs. Never assume this e2e signature is infra flakiness without checking sibling PRs' identical failures.
-- **[ts-009] Extension state-shape changes require e2e fixture updates**: New controller state fields break (1) `test/e2e/tests/settings/state-logs.json` (add key + wildcard descriptor, e.g. `"field": {"*": "string"}`) and (2) `test/e2e/tests/metrics/state-snapshots/errors-after-init-opt-in-ui-state.json` (add `"field": "object"` masked entry, alphabetical). Background snapshots unaffected for `persist:false` fields. Also add required fields to `selectAssetsControllerStateForBalances` in `ui/selectors/assets.ts`, and remember `jsdoc/require-param` applies to JSDoc'd test helpers.
-- **[ts-010] Caret bumps float on a lockfile merge**: After a `yarn.lock` conflict, do not `yarn install` from main's lockfile alone when the branch already locked a caret range below the newest release. Yarn treats the unsatisfied range as new and picks the highest match (for example `^20.0.2` becomes 20.1.0).
-    - Restore main's lockfile, `yarn install --mode=update-lockfile`, then pin each intended locator with `yarn set resolution <pkg>@npm:<range> npm:<exact>` using one descriptor from the key, not the comma-joined key.
-    - Re-run `yarn install`; confirm with `yarn install --immutable` plus `yarn dedupe --check`.
-    - `yarn up -E` is the wrong tool: it rewrites the manifest to an exact version and still floats transitive ranges.
-- **[ts-015] check-pr-max-lines is an advisory size signal, not a required check**: The `check-pr-max-lines` workflow fails any PR over MAX_LINES=1000 changed lines (additions+deletions vs base; no exclusion for tests; ignores only lock/snap/lavamoat-policy/agent-dirs). It is NOT a required status check — branch rules only require the block-stable job + merge queue — and merged size-XL PRs routinely fail it (e.g. #47881, 2713 additions). It auto-applies size labels (XS<10, S<100, M<500, L<1000, XL). When it fails a large intentional feature PR: verify it is the ONLY failure, cite a merged precedent, and document it in the PR — do not panic-split the PR or treat it as blocked.
-- **[ts-018] SonarCloud S9383 on fire-and-forget trackEvent — use `.catch(() => undefined)`, never `void`**: SonarCloud's new-code quality gate fails (new_reliability_rating C) on unawaited promises (typescript:S9383) for fire-and-forget `trackEvent(...)` calls from useAnalytics (returns `Promise<void>`). The repo pattern is `trackEvent(builder.build()).catch(() => undefined);` — precedent: `ui/helpers/utils/network-management-metrics.ts` from #47880. Do NOT use the `void` operator in `ui/` code: eslint `no-void` is an error there ('off' applies only to development/webpack overrides). Test mocks must then match the real signature or `.catch` throws on undefined: `const mockTrackEvent = jest.fn((_built: AnalyticsEvent) => Promise.resolve());` (import type AnalyticsEvent from `shared/lib/analytics/create-event-builder` for the `.mock.calls[0][0]` typing to work).
-- **[ts-020] mm anvil seeding — custom mnemonic, HST mint quirk, ethers from node_modules**: The `mm` daemon runs anvil with the fixed mnemonic `spread raise short crane omit tent fringe mandate neglect detail suspect cradle` (chain 1337, port in `.mm-server` → `subPorts.anvil`); the first derived account (`m/44'/60'/0'/0/0`) is the extension wallet and the default foundry keys are unfunded (deploying from the well-known `0xac09...` key fails with a misleading viem `ExecutionRevertedError: Out of gas: gas required exceeds allowance: 0` at estimateGas — not an obvious insufficient-balance error). Deploy custom-symbol ERC20s with `ethers` v5 from the repo's node_modules using `@metamask/test-dapp/dist/constants.json` `hstAbi`/`hstBytecode` (HumanStandardToken, constructor `(initialAmount, name, decimals, symbol)`) — no forge/solc needed. The HST constructor mints `initialAmount * 10^decimals` to the deployer, NOT plain `initialAmount`, so `factory.deploy(100, 'Microsoft', 18, 'MSFT')` leaves the wallet with exactly 100 MSFT.
-- **[ts-025] Extension live check in a fresh worktree**: Live-check recipe without the full dev loop:
-  - In a fresh worktree, `yarn build:test` (and `yarn start*`) fails immediately with `ENOENT ... development/.webpack/launch.js`. Run `yarn webpack:tsc` once, then `yarn start:test --no-watch` (about 50s, LavaMoat off). That is enough for a live check.
-  - Seed a wallet without fixtures:
-    ```sh
-    printf '<srp>\n<password>\n' | npx mm launch --context prod --self-onboarding --extension-path dist/chrome
-    ```
-    Then open an asset with no balance via `mm navigate "chrome-extension://<id>/home.html#/asset/<caipChainId>/<urlencoded caipAssetId>"`. Get `<id>` from `mm get-state`.
-  - `mm list-testids` returns `{items:[...]}`, not `testIds`. Parsing the wrong key prints `[]`, which looks like the page has no actions.
-  - A rule against adding comments conflicts with `jsdoc/check-param-names`. Adding a positional param to a function with JSDoc forces a new `@param` line. To avoid this, append the new argument as a destructured trailing options object (`{ isRwa }: { isRwa: boolean }`). The existing `@param` lines then still pass.
+- **[ts-001] Memory-efficient testing**: RAM limits on `yarn jest <path>` → prepend `NODE_OPTIONS=--max-old-space-size=4096`. Full `yarn test` prone to timeouts.
+- **[ts-002] Jest coverage overhead**: always `--coverage=false` on individual test runs.
+- **[ts-003] Ticket attachments unreachable — reconstruct from public MetaMask APIs**:
+  - Jira/Slack attachments undownloadable on Cursor Cloud VMs (Jira REST 403, MCP has no attachment tool, `FetchMcpResource` 404, Slack DM `channel_not_found`). Don't burn calls
+  - pull the address from the ticket and query:
+    - `https://accounts.api.cx.metamask.io/v5|v6/multiaccount/balances?accountIds=eip155:<chain>:<address>&networks=eip155:<chain>` (exact CAIP-19 ids, decimals, balances the client will persist)
+    - `.../v2/accounts/<address>/balances?networks=<decimalChainId>`
+    - `.../v1/supportedNetworks`
+    - `https://price.api.cx.metamask.io/v3/spot-prices?assetIds=<caip19,...>&vsCurrency=usd`
+  - stronger than a state dump: shows what the controller *will* receive
+  - `$JIRA_INTEGRATION_PLAYBOOK_URL` may hold a local machine path. Probe `${VAR:0:30}`, skip if not fetchable
+- **[ts-004] Use the Grep tool, not shell `rg`, when match text matters**:
+  - shell `rg` can return matched substrings *replaced*. Searching `0x3600...|ARC_USDC|eip155:5042` returned lines where `ARC_USDC_ERC20_TOKEN_ADDRESS` had become `n_ERC20_TOKEN_ADDRESS` and every address / CAIP id had become a bare `n`
+  - paths/line numbers stay correct. Fine for "which files mention this", never for reading identifiers/addresses/asset IDs
+  - use the Grep tool (correct rendering, supports `-C` / `glob` / `type`). Fall back to reading the file
+- **[ts-005] Corepack hydration before install**: keep no-prompt env + pinned Node. Fresh worktree with no node_modules state file → `corepack hydrate .yarn/yarn-corepack.tgz --activate` directly, then `yarn install --immutable`. Don't call `yarn yarn-binary:hydrate` first — Yarn may refuse workspace scripts pre-install.
+- **[ts-006] `gh api search/issues`, not `gh issue list --search`, on cloud VMs**:
+  - read-only cloud `gh` makes `gh issue list --search "..." --json number,title,url` exit 0 with placeholder rows (`[{"number":0,"title":"","url":""}]`). Silent
+  - use `gh api -X GET search/issues -f q='repo:<owner>/<repo> is:issue <terms>' --jq '.items[] | "\(.number) | \(.state) | \(.title)"'`
+  - search is fuzzy (quoted `in:title` often ignored)
+  - no matches may mean Jira-only (webhook reports use `[url|url]` markup, often no GitHub issue). Describe the report in the PR body. Don't invent an issue number
+- **[ts-007] `yarn lint:eslint <paths>` is not scoped — and needs the explicit flat config**:
+  - script hardcodes `eslint .`. Paths append, not replace
+  - cold-cache fresh VM: "3-file lint" ≈10 min wall, prints nothing until done. Looks like a hang; confirm with `ps -eo pid,etime,time,args | grep eslint` (growing `TIME` = working)
+  - scoped lint: `yarn lint:changed:fix` (~1s) or `NODE_OPTIONS='--max-old-space-size=6144' npx eslint <paths> -c ./.eslintrc.js`
+  - `.eslintrc.js` exports ESLint 9 flat config. Do NOT set `ESLINT_USE_FLAT_CONFIG=false` (circular-config error)
+  - formatter-only output from `lint:changed:fix` can mean ESLint passed silently (it propagates ESLint's exit status)
+  - `node_modules/.cache/eslint` cold-cache is what makes it ~10 min. Full-repo `yarn lint:eslint` in tmux = certainty before push
+- **[ts-008] Extension dependency changes cascade into LavaMoat/e2e failures**:
+  - any `yarn.lock` change can invalidate checked-in LavaMoat policies
+  - symptom: all e2e-chrome/firefox jobs fail fast with `.controller-loaded` timeout while builds/unit tests pass
+  - log line above the timeout is the real error (e.g. `Policy does not allow importing @metamask/assets-controllers from @metamask/assets-controller` — policy key `@metamask/assets-controller>@metamask/assets-controllers`)
+  - always `yarn lint:lockfile:dedupe` (fix: `yarn dedupe`) + regenerate ALL policies `yarn lavamoat:auto` (~16GB RAM, ~20 min), commit regenerated `lavamoat/**/policy.json`
+  - don't skip because an older bump's policy diff is on main: deduping two package copies renames the compartment and main's policy names the nested one
+  - diagnose via `validate-lavamoat-policies` conclusions across runs. Never assume infra flake without checking sibling PRs' identical failures
+- **[ts-009] Extension state-shape changes need e2e fixture updates**:
+  - new controller state fields break:
+    1. `test/e2e/tests/settings/state-logs.json` (key + wildcard descriptor, `"field": {"*": "string"}`)
+    2. `test/e2e/tests/metrics/state-snapshots/errors-after-init-opt-in-ui-state.json` (`"field": "object"` masked entry, alphabetical)
+  - background snapshots unaffected for `persist:false`
+  - also add required fields to `selectAssetsControllerStateForBalances` (`ui/selectors/assets.ts`); `jsdoc/require-param` applies to JSDoc'd test helpers
+- **[ts-010] Caret bumps float on a lockfile merge**:
+  - after a `yarn.lock` conflict: branch locked a caret range below the newest release? Don't `yarn install` from main's lockfile alone. Yarn picks the highest match (`^20.0.2` → 20.1.0)
+  - restore main's lockfile. `yarn install --mode=update-lockfile`. Pin each intended locator `yarn set resolution <pkg>@npm:<range> npm:<exact>` (one descriptor from the key, not comma-joined). Re-install
+  - confirm `yarn install --immutable` + `yarn dedupe --check`
+  - `yarn up -E` wrong tool: rewrites manifest exact, still floats transitives
+- **[ts-015] `check-pr-max-lines` is advisory, not required**:
+  - fails PRs over 1000 changed lines (no test exclusion; ignores lock/snap/lavamoat/agent-dirs); auto-applies size labels (XS<10 … XL)
+  - NOT a required status check. Merged size-XL PRs routinely fail it
+  - when it fails a large intentional PR: verify it's the ONLY failure, cite a merged precedent, document in PR. Don't panic-split
+- **[ts-018] SonarCloud S9383 on fire-and-forget `trackEvent` → `.catch(() => undefined)`, never `void`**:
+  - quality gate fails on unawaited promises from useAnalytics
+  - repo pattern: `trackEvent(builder.build()).catch(() => undefined);` (precedent `ui/helpers/utils/network-management-metrics.ts`)
+  - `void` is an eslint `no-void` error in `ui/` ('off' only in dev/webpack overrides)
+  - mocks must match the real signature (`trackEvent(...)` returns `Promise<void>`): `const mockTrackEvent = jest.fn((_built: AnalyticsEvent) => Promise.resolve());` (import type from `shared/lib/analytics/create-event-builder` for `.mock.calls[0][0]` typing)
+- **[ts-020] `mm anvil` seeding — custom mnemonic, HST mint quirk, ethers from node_modules**:
+  - `mm` daemon runs anvil with fixed mnemonic `spread raise short crane omit tent fringe mandate neglect detail suspect cradle` (chain 1337, port in `.mm-server` → `subPorts.anvil`)
+  - first derived account (`m/44'/60'/0'/0/0`) = extension wallet
+  - default foundry keys unfunded. Deploying from `0xac09...` fails with misleading `ExecutionRevertedError: Out of gas: gas required exceeds allowance: 0` at estimateGas
+  - deploy custom-symbol ERC20s with repo `ethers` v5 + `@metamask/test-dapp/dist/constants.json` `hstAbi`/`hstBytecode` (constructor `(initialAmount, name, decimals, symbol)`). No forge/solc
+  - HST mints `initialAmount * 10^decimals` to deployer: `factory.deploy(100, 'Microsoft', 18, 'MSFT')` → exactly 100 MSFT
+- **[ts-025] Extension live check in a fresh worktree**:
+  - `yarn build:test`/`yarn start*` fail immediately `ENOENT ... development/.webpack/launch.js`. Run `yarn webpack:tsc` once, then `yarn start:test --no-watch` (~50s, LavaMoat off)
+  - seed wallet without fixtures: `printf '<srp>\n<password>\n' | npx mm launch --context prod --self-onboarding --extension-path dist/chrome`
+  - open asset: `mm navigate "chrome-extension://<id>/home.html#/asset/<caipChainId>/<urlencoded caipAssetId>"` (`<id>` from `mm get-state`)
+  - `mm list-testids` returns `{items:[...]}`, not `testIds`. Wrong key prints `[]`, looks like no actions
+  - comment-avoidance vs `jsdoc/check-param-names`: appending a positional param to a JSDoc'd function forces a new `@param`. Append a destructured trailing options object (`{ isRwa }: { isRwa: boolean }`) instead

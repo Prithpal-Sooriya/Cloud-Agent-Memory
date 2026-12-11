@@ -24,20 +24,24 @@ labels: ["memory-update"]
 
 <!--
   Root cause and concrete evidence from the session. Not a generic
-  explanation — anchor in what actually happened.
+  explanation — anchor in what actually happened. Keep to 2 sentences;
+  paste links in Evidence instead of logs.
 -->
 
 ### Proposed Entry (Copy-Paste Ready)
 
 <!--
-  Style: keep it tight. Playbook bullets are field notes, not incident
-  reports. Drop pleasantries and narrator connectives ("which is why",
-  "note that"), prefer fragments and `;` / ` — ` over multi-sentence
-  prose, and split any buried "(1) …, (2) …" enumeration into
-  sub-bullets. Preserve verbatim every command, path, address, error
-  string, URL, and code fence. See `skills/update-memory/style.md` for
-  the full rules — the `update-memory` skill compresses to this style
-  before merging, so a tight proposal saves the curator a rewrite.
+  Style: keep it tight — hard limits. Proposed Entry ≤ 3 lines / ~50
+  words; Reasoning ≤ 2 sentences. Playbook bullets are field notes, not
+  incident reports. Drop pleasantries and narrator connectives ("which
+  is why", "note that"), prefer fragments and `;` / ` — ` over
+  multi-sentence prose, and split any buried "(1) …, (2) …" enumeration
+  into sub-bullets. Preserve verbatim every command, path, address,
+  error string, URL, and code fence. See `skills/update-memory/style.md`
+  for the full rules — the `update-memory` skill compresses to this
+  style before merging, so a tight proposal saves the curator a
+  rewrite. Oversized entries are cut down at merge time without further
+  review.
 -->
 
 ```markdown
