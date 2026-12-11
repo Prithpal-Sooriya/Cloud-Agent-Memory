@@ -1,0 +1,53 @@
+/* MetaMask Developer — the developer-facing variant of the MetaMask theme.
+ * Import in timeline.ts AFTER this theme's style.css. It re-points the canvas to #0A0A0A
+ * (the developer fox's own black), tightens radii and motion, adds a faint dot grid and a
+ * purple glow, and defines the four syntax-style category colours. --mm-* aliases keep
+ * metamask-style segment code working. Code-first layouts: see STYLE.md.
+ */
+
+:root {
+	/* Canvas: the developer fox body colour, not the consumer OLED default */
+	--color-bg: #0a0a0a;
+
+	/* The four developer-fox colours, as UI "syntax" tones (refreshed values) */
+	--dev-orange: var(--color-accent01-normal); /* the thing to look at */
+	--dev-purple: var(--color-accent02-normal); /* secondary category */
+	--dev-lime: var(--color-success-default); /* success, added lines, result */
+	--dev-blue: var(--color-accent04-normal); /* structure, flow, links */
+	--dev-blue-soft: var(--color-accent04-light);
+	--dev-red: var(--color-error-default); /* removed lines, sparingly */
+
+	/* Aliases so metamask-style segment code keeps working */
+	--mm-orange: var(--dev-orange);
+	--mm-blue: var(--dev-blue);
+	--mm-blue-soft: var(--dev-blue-soft);
+	--mm-lime: var(--dev-lime);
+	--mm-purple: var(--dev-purple);
+	--mm-red: var(--dev-red);
+
+	/* Mono leads in this variant */
+	--font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+	/* Tighter radii than consumer MetaMask (12/20/28) */
+	--radius-sm: 8px;
+	--radius-md: 14px;
+	--radius-lg: 20px;
+
+	/* Slightly snappier motion */
+	--duration-fast: 160ms;
+	--duration-normal: 380ms;
+	--duration-slow: 700ms;
+	--stagger: 50ms;
+
+	/* Ambient decoration behind hero content */
+	--dot-grid: rgba(255, 255, 255, 0.055); /* faint 48px dot grid behind everything */
+	--glow-orange: radial-gradient(60% 60% at 50% 50%, rgba(250, 75, 0, 0.22) 0%, rgba(250, 75, 0, 0) 70%);
+	--glow-blue: radial-gradient(60% 60% at 50% 50%, rgba(115, 166, 255, 0.18) 0%, rgba(115, 166, 255, 0) 70%);
+	--glow-purple: radial-gradient(60% 60% at 50% 50%, rgba(198, 110, 245, 0.18) 0%, rgba(198, 110, 245, 0) 70%);
+}
+
+.vw-stage::before {
+	background:
+		var(--glow-orange) right -360px top -320px / 1280px 960px no-repeat,
+		radial-gradient(circle, var(--dot-grid) 1.5px, transparent 2px) 24px 24px / 48px 48px;
+}

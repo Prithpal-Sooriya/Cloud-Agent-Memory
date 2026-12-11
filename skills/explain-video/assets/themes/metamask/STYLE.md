@@ -1,39 +1,45 @@
 ---
 title: MetaMask
 slug: metamask
-picker_description: 'MetaMask brand: OLED black, white Inter type, fox-orange accent, rounded stepped-grey surfaces.'
+variants: [metamask, metamask-developer]
+picker_description: 'MetaMask brand: OLED black, white Inter type, fox-orange accent, rounded stepped-grey surfaces. Developer variant: #0A0A0A canvas, wireframe four-colour fox, code-first, mono-forward.'
 font_sources:
-  - embedded in style.css (Inter variable 400-700, JetBrains Mono 400/500, latin subset)
+  - kit fonts/ (Inter variable 400–700 and JetBrains Mono 400/500, latin; shipped in the kit release bundle)
 assets:
-  - fox.svg (official refreshed fox, unmodified)
-  - fox.ts (same artwork as animatable facets: foxMark, assembleFox)
-  - wordmark-white.svg + wordmark.ts (official stacked wordmark, single path)
+  - fox.ts (refreshed fox as animatable facets: foxMark, assembleFox)
+  - wordmark.ts (official stacked wordmark, single path)
+  - developer.ts (wireframe developer fox + horizontal developer lockup: foxDeveloperMark, developerWordmark, revealDeveloperFox)
 mood: [confident, modern, friendly, product-led, crisp]
 good_for:
   - MetaMask engineering walkthroughs and PR explainers
   - Internal demos that should look like the product
   - Flow and data-shape diagrams with a few coloured categories
 bad_for:
-  - Dense blueprint-style annotation (use motion-engineering)
+  - Dense blueprint-style annotation (use the kit's motion-engineering theme)
   - Dense maths / LaTeX equations
 tags: [metamask, brand, dark-mode, rounded, product]
-references: [MetaMask mobile dark theme, MetaMask 2026 rebrand, design-system token docs]
+references: [MetaMask mobile dark theme, MetaMask 2026 rebrand, design-system token docs, brand.md]
 ---
 
 # MetaMask — STYLE.md
+
+One theme, two variants. Import `style.css` for the consumer look; import `developer.css`
+after it for the **MetaMask Developer** variant (see the last section). Both live in the kit
+after `scripts/setup.sh` installs them, so a timeline imports `./kit/themes/metamask/style.css`
+(plus `./kit/themes/metamask/developer.css` for the Developer variant).
 
 ## Identity
 
 The video should look like it was screen-recorded from the MetaMask app after the 2026 refresh: pure black canvas, white Inter type, stepped-grey rounded cards, and one hit of fox orange per scene. Confident and friendly rather than technical-blueprint.
 
-Load [brand.md](brand.md) for the exact token sources. `style.css` (tokens plus embedded fonts) is the only thing a timeline imports.
+Load [brand.md](brand.md) for the exact token sources and artwork provenance.
 
 ## Layout principles
 
 - **Black canvas, soft glow.** `style.css` paints the canvas and a soft orange glow (top-right) behind every `stage()`, under all content; the check ignores it. Do not build glows or grids in segments. `data-vw-decor` is a rare escape hatch for a one-off decorative element that must sit in the content tree.
 - **Cards fill 80–90% of the frame.** Rounded (`--radius-md`, 20px), `--color-surface` fill, 1px `--color-border`. Nested rows use `--color-surface-2`.
 - **Generous padding.** 32–40px inside cards, 24–32px gaps.
-- **Safe area.** All content sits in `.vw-safe` (from `kit/kit.ts` `stage()`): 96px from the sides, 152px from the top (clear of the lockup), 176px from the bottom (clear of captions). Lay out with `.vw-stack` / `.vw-row` / `.vw-grid`, never absolute pixel positions. `scripts/render/vw.ts --check` fails on anything outside it or overlapping.
+- **Safe area.** All content sits in `.vw-safe` (from `kit/kit.ts` `stage()`): 96px from the sides, 152px from the top (clear of the lockup), 176px from the bottom (clear of captions). Lay out with `.vw-stack` / `.vw-row` / `.vw-grid`, never absolute pixel positions. `explainer render <timeline> --check` fails on anything outside it or overlapping.
 - **Left-aligned headlines.** Size text with a type role (below), never a pixel size.
 - **Chips and pills** (`--radius-pill`) for labels, file names, and statuses. A scene header is a small orange pill + a big title, not a CAD label.
 - **Bottom strip** is a captions pill (`.vw-captions`), centered, `--captions-bg`, body-md-medium, 20px radius.
@@ -64,7 +70,7 @@ Display roles are 500 in the design system, not 700; keep them that way. Mono (J
 - Blue (`--mm-blue`) = flow, structure, links, arrows.
 - Lime (`--mm-lime`) = success, "after", added lines. Red (`--mm-red`) = removed lines or errors, sparingly.
 - Purple (`--mm-purple`) = a third category only when blue and orange are taken.
-- Colours come from the design system's **dark theme** (`--color-*`, generated into `style.css`). The theme names map onto them:
+- Colours come from the design system's **dark theme** (`--color-*`, in `style.css`, pinned by `tokens.json`). The theme names map onto them:
 
   | Theme variable | Design-system token | Value |
   |---|---|---|
@@ -81,7 +87,7 @@ Display roles are 500 in the design system, not 700; keep them that way. Mono (J
   | `--mm-yellow` | `warning-default` | `#f0b034` |
   | `--mm-red` | `error-default` | `#ff7584` |
 
-- Every text variable above passes WCAG AA (4.5:1) on every surface; `scripts/tests/test_design_tokens.py` enforces it. Orange text under 24px on `--surface-2` is borderline (4.58:1); prefer `--mm-orange-soft` there.
+- Every text variable above passes WCAG AA (4.5:1) on every surface; the kit's `--check` enforces it at render time. Orange text under 24px on `--surface-2` is borderline (4.58:1); prefer `--mm-orange-soft` there.
 - **Do not use `--color-text-muted` (`#66676a`) for text.** In the dark theme it is 2.8–3.7:1 on every surface, so it fails AA. It is for disabled icons in the app. Use `--text-dim` instead.
 - Orange-filled buttons/pills take **black** text (`--text-on-accent`), never white (3.46:1 fails).
 - Never set dark text (`#000`, `#111`, `--color-bg`, grey900…) on any surface, and no raw hex/rgb in segments.
@@ -96,7 +102,7 @@ Display roles are 500 in the design system, not 700; keep them that way. Mono (J
 
 - **Slide up and settle.** Elements enter with `translateY(24px) → 0` plus `opacity 0 → 1`, 420–560ms, `--ease-out`. Cards may also scale `0.97 → 1`.
 - **Stagger 60ms** between siblings.
-- **Fox assemble (signature move):** the fox's facets fly in from just outside the head, nose first and ears last (45ms stagger, 640ms each), lock together, then the eyes blink once. Use it on the first scene and the last scene, never mid-video. Import from `styles/metamask/fox.ts`. One hero fox per scene, never looped.
+- **Fox assemble (signature move):** the fox's facets fly in from just outside the head, nose first and ears last (45ms stagger, 640ms each), lock together, then the eyes blink once. Use it on the first scene and the last scene, never mid-video. Import from the theme's `fox.ts`. One hero fox per scene, never looped.
 - **Arrows and connectors draw** (scaleX / stroke) in 400–600ms, blue.
 - **Highlights**: the active card gets an orange 1px border and a soft orange glow, animated in 300ms, not looping.
 - **Scene transition:** fade-through-black, 300ms. No wipes.
@@ -120,9 +126,9 @@ Calm and confident. 4–6s per beat. Let each card land before the next. Reveal 
 
 ## Tailwind classes (opt-in)
 
-An alternative to writing CSS variables in `style=""`: style scene elements with class names from a static sheet. Plain-CSS projects are unaffected.
+An alternative to writing CSS variables in `style=""`: style scene elements with class names from a static sheet generated by `setup.sh` from this theme's `tokens.json` (`tokens build`). Plain-CSS projects are unaffected.
 
-- **Enable:** in `timeline.ts` import `./kit/tailwind.css` after `./kit/kit.css` (the file ships in `kit/`, already copied). Nothing to install or compile.
+- **Enable:** in `timeline.ts` import `./kit/themes/metamask/tailwind.css` after `./kit/kit.css`. Nothing to install or compile.
 - **Check:** with the sheet imported, `--check` also reports every class that is not in `tailwind.css` or `kit.css`, with a fix: `unknown-class: text-gray-500 -> use text-alternative`. Fix it as you would an overlap.
 - **Still use** `stage(content, lockup())` from `kit/kit.ts` for the lockup, safe area and captions. Inside `.vw-safe`, build with classes instead of `row`/`card`. Mixing them with `.vw-*` classes is fine.
 - **Animation timing is unchanged:** WAAPI in `play()`, `--ease-out`, the same durations and staggers. There are no `animate-*`, `transition-*` or `duration-*` classes.
@@ -147,9 +153,29 @@ Recipe: a card is `flex flex-col gap-4 rounded-md border border-muted bg-section
 
 **Screenshots that fit.** Let the row take the leftover height and the image panel fill it, instead of giving grid children a fixed height: the row is `flex min-h-0 flex-1 flex-row gap-8`, the image panel `vw-frame h-full min-h-0 flex-1` (or `image()` from `kit.ts`), the side card a normal `flex flex-col` card. `vw-frame` scales the image with `object-fit: contain`, so it never pushes the title or captions out of the safe area. Plain CSS: `.vw-row.vw-fill` with `image()`.
 
+## The MetaMask Developer variant
+
+Import `./kit/themes/metamask/developer.css` after `style.css` for developer-facing videos. Everything above still applies (motion, card shapes, type roles, recipes); this section is only what is **different**. `developer.css` re-points the canvas to `#0A0A0A` (the developer fox's own black), adds a faint 48px dot grid and a purple glow, tightens radii and motion, and defines four syntax-style category colours (`--dev-orange` = the thing to look at, `--dev-purple`, `--dev-lime`, `--dev-blue`; `--mm-*` aliases keep metamask-style segment code working).
+
+| | MetaMask (consumer) | MetaMask Developer |
+|---|---|---|
+| Canvas | `#000000` + top-right orange glow | `#0A0A0A` + the same glow + a faint 48px dot grid, painted behind every `stage()`; do not build them. Cards use the same design-system surfaces (`#18181b`, `#222226`). |
+| Lockup (top-left) | fox + stacked wordmark | **wireframe developer fox** (`foxDeveloperMark(52)`) + **horizontal "MetaMask Developer" wordmark** (`developerWordmark(40)`) from `developer.ts` |
+| Hero fox | solid fox, facets assemble (`assembleFox`) | wireframe fox, **layers wipe on** (`revealDeveloperFox`): body, orange ears, purple cheeks, blue chin, lime eyes + nose, one lime pulse |
+| Accent | one orange moment per scene | the same: one orange focus per scene; blue for file paths and flow; lime/red only on diff lines |
+| Radius | 20px cards | 14px cards, 8px chips |
+| Type emphasis | Inter-led | Mono-led: kickers, labels, numbers, file paths and tags in JetBrains Mono; Inter for titles and prose. Same type roles; add `font-family: var(--font-mono)`. |
+| Content | cards, stats, flows | **Code first**: at least half the scenes carry a real snippet or config; cards are annotations around code |
+
+- Code blocks: surface-2, mono at `body-sm` (the `.vw-code` default), max 10 lines, filename header in `--dev-blue-soft`. Diff lines get the lime/red left bar from the MetaMask code recipe.
+- Never recolour the developer fox. It is published in the older palette (`#FF5C16`, `#D075FF`, `#BAF24A`, `#89B0FF`); that small mismatch with the refreshed UI tokens is expected (see [brand.md](brand.md)).
+- Use the developer wordmark only in white on `#0A0A0A`. Do not use the consumer stacked wordmark in the same frame.
+- Tailwind sheet: same table; `rounded-sm/md/lg` follow the Developer radii (8/14/20px); use `font-mono` for kickers, labels, numbers and paths.
+- Don't mix the solid consumer fox and the wireframe developer fox in one video. Don't tint code tokens or code backgrounds by category; one focus colour per scene. If a scene has no code or config, ask whether it should be a card scene in the consumer style instead.
+
 ## Pitfalls
 
 - Don't mix in Motion Engineering elements (grid, corner ticks, crosshairs, amber).
 - Don't use more than one orange element per beat; if everything is orange nothing is.
-- Don't draw or redraw the fox. Use `fox.ts` / `fox.svg` as published, unrecoloured, and keep it away from busy content.
+- Don't draw or redraw the fox. Use `fox.ts` / `developer.ts` as published, unrecoloured, and keep it away from busy content.
 - Don't use pure-white card fills; the canvas is black and cards are stepped greys.
