@@ -27,6 +27,8 @@ Evolving playbook accumulating strategies for all projects.
   | --- | --- |
   | ![A](https://github.com/user-attachments/assets/…) | ![B](https://github.com/user-attachments/assets/…) |
 
+- **[shr-009] PR descriptions are terse**: repo has a PR template → keep it, fill each section minimally, drop sections that don't apply. No template → Summary ≤3 bullets + verification ≤3 lines. Never restate the diff, no rationale essays, no walls of text — reviewer reads title + description; extra paragraphs are a tax.
+
 ### Troubleshooting and Pitfalls (TS)
 
 - **[ts-001] Explicit Node 24 PATH on cloud VMs**: after `nvm install/use 24`, `PATH="$HOME/.nvm/versions/node/$(nvm current)/bin:$PATH"; hash -r` — `nvm use` alone can leave `/exec-daemon/node` (Node 22) winning `which node`.
